@@ -1,5 +1,4 @@
 import '../imports.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 
 class NewRoomToolbarRight extends StatefulWidget {
   final void Function({File? file, Uint8List? bytes}) onImageSelected;
@@ -90,7 +89,7 @@ class _NewRoomToolbarRightState extends State<NewRoomToolbarRight> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: 200,
       child: Column(
         children: [
