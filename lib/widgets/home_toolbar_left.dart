@@ -7,23 +7,33 @@ class HomeToolbarLeft extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final roomProvider = Provider.of<RoomProvider>(context);
+
     return SizedBox(
       width: 200,
       child: Column(
         children: [
-          if (items.isNotEmpty)
-            Expanded(
-              child: ListView(
-                children: items,
+          roomProvider.rooms.isEmpty
+              ? const Center(child: Text('No rooms found'))
+              : Expanded(
+                child: ListView.builder(
+                    itemCount: roomProvider.rooms.length,
+                    itemBuilder: (context, index) {
+                      final room = roomProvider.rooms[index];
+                      return ListTile(
+                        title: Text(room.name),
+                        // onTap: ,
+                        );
+                    },
+                  ),
               ),
-            ),
           Container(
             padding: const EdgeInsets.all(8.0),
             child: ElevatedButton(
               onPressed: () {
-                Navigator.push(context, MaterialPageRoute(
-                  builder: (context) => const NewRoomPage(),
-                  )
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const NewRoomPage()),
                 );
               },
               child: const Text('Add Room'),

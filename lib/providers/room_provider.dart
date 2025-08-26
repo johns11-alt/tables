@@ -33,5 +33,20 @@ class RoomProvider with ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     final List<String> encoded = _rooms.map((e) => e.toJson()).toList();
     await prefs.setStringList(storageKey, encoded);
+    printAllRooms();
+  }
+
+  Future<void> printAllRooms() async {
+    final prefs = await SharedPreferences.getInstance();
+    final List<String>? storedRooms = prefs.getStringList(storageKey);
+    
+    if (storedRooms != null) {
+    for (var roomJson in storedRooms) {
+      final room = Room.fromJson(roomJson);
+      debugPrint('Room name: ${room.name}');
+    }
+  } else {
+    debugPrint('No rooms saved.');
+  }
   }
 }

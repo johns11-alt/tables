@@ -10,7 +10,11 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (context) => RoomProvider(),
+      create: (context) {
+        final provider = RoomProvider();
+        provider.loadRooms();
+        return provider;
+      },
       child: MaterialApp(
         title: 'Tables2',
         theme: ThemeData(primarySwatch: Colors.blue),
