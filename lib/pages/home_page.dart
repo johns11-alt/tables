@@ -22,6 +22,15 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     // final roomProvider = Provider.of<RoomProvider>(context);
 
-    return Scaffold();
+    return Scaffold(
+      appBar: AppBar(title: const Text("Tables Homepage")),
+      body: Row(
+        children: [
+          HomeToolbarLeft(),
+          Expanded(child: GestureDetector()),
+          HomeToolbarRight(),
+        ],
+      ),
+    );
   }
 }
