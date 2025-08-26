@@ -1,30 +1,34 @@
 import '../imports.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
-class NewRoomToolbarRight extends StatelessWidget {
+class NewRoomToolbarRight extends StatefulWidget {
   final void Function({File? file, Uint8List? bytes}) onImageSelected;
-
   final File? imageFile;
   final Uint8List? imageBytes;
 
   const NewRoomToolbarRight({
     super.key,
     required this.onImageSelected,
-    this.imageFile,
-    this.imageBytes,
+    required this.imageFile,
+    required this.imageBytes,
   });
 
-  Future<void> addImage(BuildContext context) async {
+  @override
+  State<NewRoomToolbarRight> createState() => _NewRoomToolbarRightState();
+}
+
+class _NewRoomToolbarRightState extends State<NewRoomToolbarRight> {
+  Future<void> addImage() async {
     final picker = ImagePicker();
     final pickedFile = await picker.pickImage(source: ImageSource.gallery);
 
     if (pickedFile != null) {
       if (kIsWeb) {
         final bytes = await pickedFile.readAsBytes();
-        onImageSelected(bytes: bytes);
+        widget.onImageSelected(bytes: bytes);
       } else {
         final file = File(pickedFile.path);
-        onImageSelected(file: file);
+        widget.onImageSelected(file: file);
       }
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -33,7 +37,7 @@ class NewRoomToolbarRight extends StatelessWidget {
     }
   }
 
-  Future<void> showSaveDialog(BuildContext context) async {
+  Future<void> showSaveDialog() async {
     final roomNameController = TextEditingController();
     bool isNameEmpty = true;
 
@@ -64,9 +68,10 @@ class NewRoomToolbarRight extends StatelessWidget {
                         final name = roomNameController.text.trim();
                         final room = Room(
                           name: name,
-                          imageFile: imageFile,
-                          imageBytes: imageBytes,
+                          imageFile: widget.imageFile,
+                          imageBytes: widget.imageBytes,
                         );
+
                         Provider.of<RoomProvider>(context, listen: false)
                             .addRoom(room);
                         Navigator.of(context).pop();
@@ -90,11 +95,11 @@ class NewRoomToolbarRight extends StatelessWidget {
       child: Column(
         children: [
           ElevatedButton(
-            onPressed: () => showSaveDialog(context),
+            onPressed: showSaveDialog,
             child: const Text('Save'),
           ),
           ElevatedButton(
-            onPressed: () => addImage(context),
+            onPressed: addImage,
             child: const Text('Add Image'),
           ),
         ],

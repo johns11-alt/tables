@@ -11,13 +11,12 @@ class _NewRoomPageState extends State<NewRoomPage> {
   File? imageFile;
   Uint8List? imageBytes;
 
-  void onImageSelected({File? file, Uint8List? bytes}) {
-    setState(() {
-      imageFile = file;
-      imageBytes = bytes;
-    });
-  }
-
+void onImageSelected({File? file, Uint8List? bytes}) {
+  setState(() {
+    imageFile = file;
+    imageBytes = bytes;
+  });
+}
   @override
   Widget build(BuildContext context) {
     Widget displayImage;
@@ -57,7 +56,11 @@ class _NewRoomPageState extends State<NewRoomPage> {
               ),
             ),
           ),
-          NewRoomToolbarRight(onImageSelected: onImageSelected),
+          NewRoomToolbarRight(
+            onImageSelected: onImageSelected,
+            imageFile: imageFile,
+            imageBytes: imageBytes,
+          ),
         ],
       ),
     );
