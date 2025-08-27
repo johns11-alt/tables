@@ -11,6 +11,7 @@ class _NewRoomPageState extends State<NewRoomPage> {
   File? imageFile;
   Uint8List? imageBytes;
   List<TableRect> tables = [];
+  bool isCreating = false;
 
   void onImageSelected({File? file, Uint8List? bytes}) {
     setState(() {
@@ -21,15 +22,18 @@ class _NewRoomPageState extends State<NewRoomPage> {
 
   void addNewTable() {
     setState(() {
+      isCreating = true;
       tables.add(TableRect(x: 0.1, y: 0.1, width: 0.2, height: 0.1));
     });
   }
 
   void saveTables() {
-    // just an example, you could save to provider or local storage
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Tables saved!')),
-    );
+    setState(() {
+      isCreating = false;
+    });
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Table saved!')));
   }
 
   void saveRoom() {
@@ -39,9 +43,15 @@ class _NewRoomPageState extends State<NewRoomPage> {
       builder: (context) {
         return AlertDialog(
           title: const Text('Enter Room Name'),
-          content: TextField(controller: roomNameController, decoration: const InputDecoration(hintText: 'Room name')),
+          content: TextField(
+            controller: roomNameController,
+            decoration: const InputDecoration(hintText: 'Room name'),
+          ),
           actions: [
-            TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
             ElevatedButton(
               onPressed: () {
                 final name = roomNameController.text.trim();
@@ -53,9 +63,9 @@ class _NewRoomPageState extends State<NewRoomPage> {
                 );
                 Provider.of<RoomProvider>(context, listen: false).addRoom(room);
                 Navigator.of(context).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Room saved!')),
-                );
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(const SnackBar(content: Text('Room saved!')));
               },
               child: const Text('Save Room'),
             ),
@@ -67,18 +77,26 @@ class _NewRoomPageState extends State<NewRoomPage> {
 
   Future<Size> _getImageSize() async {
     final completer = Completer<Size>();
-    final provider = (imageBytes != null) ? MemoryImage(imageBytes!) : FileImage(imageFile!) as ImageProvider;
+    final provider = (imageBytes != null)
+        ? MemoryImage(imageBytes!)
+        : FileImage(imageFile!) as ImageProvider;
     final imageStream = provider.resolve(const ImageConfiguration());
     final listener = ImageStreamListener((info, _) {
-      completer.complete(Size(info.image.width.toDouble(), info.image.height.toDouble()));
+      completer.complete(
+        Size(info.image.width.toDouble(), info.image.height.toDouble()),
+      );
     });
     imageStream.addListener(listener);
     return completer.future;
   }
 
+  
+
+
   @override
   Widget build(BuildContext context) {
     Widget displayImage;
+    bool isImageLoaded = imageFile != null || imageBytes != null;
 
     if (imageBytes != null || imageFile != null) {
       displayImage = LayoutBuilder(
@@ -86,12 +104,16 @@ class _NewRoomPageState extends State<NewRoomPage> {
           return FutureBuilder<Size>(
             future: _getImageSize(),
             builder: (context, snapshot) {
-              if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+              if (!snapshot.hasData)
+                return const Center(child: CircularProgressIndicator());
 
               final imageSize = snapshot.data!;
               final maxWidth = constraints.maxWidth;
               final maxHeight = constraints.maxHeight;
-              final scale = (maxWidth / imageSize.width).clamp(0.0, maxHeight / imageSize.height);
+              final scale = (maxWidth / imageSize.width).clamp(
+                0.0,
+                maxHeight / imageSize.height,
+              );
               final displayWidth = imageSize.width * scale;
               final displayHeight = imageSize.height * scale;
 
@@ -117,18 +139,23 @@ class _NewRoomPageState extends State<NewRoomPage> {
                           children: [
                             // Main draggable rectangle
                             GestureDetector(
-                              onPanUpdate: (details) {
-                                setState(() {
-                                  table.x += details.delta.dx / displayWidth;
-                                  table.y += details.delta.dy / displayHeight;
-                                  table.x = table.x.clamp(0.0, 1 - table.width);
-                                  table.y = table.y.clamp(0.0, 1 - table.height);
-                                });
-                              },
+                              onPanUpdate: isCreating
+                                  ? (details) {
+                                      setState(() {
+                                        table.x += details.delta.dx / displayWidth;
+                                        table.y += details.delta.dy / displayHeight;
+                                        table.x = table.x.clamp(0.0, 1 - table.width);
+                                        table.y = table.y.clamp(0.0, 1 - table.height);
+                                      });
+                                    }
+                                  : null, // freeze movement when not creating
                               child: Container(
                                 decoration: BoxDecoration(
                                   color: Colors.blue.withOpacity(0.5),
-                                  border: Border.all(color: Colors.blue, width: 2),
+                                  border: Border.all(
+                                    color: Colors.blue,
+                                    width: 2,
+                                  ),
                                 ),
                               ),
                             ),
@@ -138,30 +165,45 @@ class _NewRoomPageState extends State<NewRoomPage> {
                               right: 0,
                               bottom: 0,
                               child: GestureDetector(
-                                onPanUpdate: (details) {
-                                  setState(() {
-                                    table.width += details.delta.dx / displayWidth;
-                                    table.height += details.delta.dy / displayHeight;
+                                onPanUpdate: isCreating
+                                    ? (details) {
+                                        setState(() {
+                                          table.width += details.delta.dx / displayWidth;
+                                          table.height += details.delta.dy / displayHeight;
 
-                                    table.width = table.width.clamp(0.05, 1 - table.x);
-                                    table.height = table.height.clamp(0.05, 1 - table.y);
-                                  });
-                                },
+                                          table.width = table.width.clamp(
+                                            0.05,
+                                            1 - table.x,
+                                          );
+                                          table.height = table.height.clamp(
+                                            0.05,
+                                            1 - table.y,
+                                          );
+                                        });
+                                      }
+                                    : null, // freeze resizing when not creating
                                 child: Container(
                                   width: 20,
                                   height: 20,
                                   decoration: BoxDecoration(
                                     color: Colors.white,
-                                    border: Border.all(color: Colors.blue, width: 2),
+                                    border: Border.all(
+                                      color: Colors.blue,
+                                      width: 2,
+                                    ),
                                   ),
-                                  child: const Icon(Icons.drag_handle, size: 16),
+                                  child: const Icon(
+                                    Icons.drag_handle,
+                                    size: 16,
+                                  ),
                                 ),
                               ),
+
                             ),
                           ],
                         ),
                       );
-                    }).toList()
+                    }).toList(),
                   ],
                 ),
               );
@@ -182,28 +224,43 @@ class _NewRoomPageState extends State<NewRoomPage> {
             width: 200,
             child: Column(
               children: [
-                ElevatedButton(onPressed: addNewTable, child: const Text('New Table')),
-                ElevatedButton(onPressed: saveTables, child: const Text('Save Tables')),
-                ElevatedButton(
-                  onPressed: saveRoom,
-                  child: const Text('Save Room'),
-                ),
-                ElevatedButton(
-                  onPressed: () async {
-                    final picker = ImagePicker();
-                    final pickedFile = await picker.pickImage(source: ImageSource.gallery);
-                    if (pickedFile != null) {
-                      if (kIsWeb) {
-                        final bytes = await pickedFile.readAsBytes();
-                        onImageSelected(bytes: bytes);
-                      } else {
-                        final file = File(pickedFile.path);
-                        onImageSelected(file: file);
-                      }
-                    }
-                  },
-                  child: const Text('Add Image'),
-                ),
+                isImageLoaded
+                  ? !isCreating
+                      ? ElevatedButton(
+                          onPressed: addNewTable,
+                          child: const Text('New Table'),
+                        )
+                      : ElevatedButton(
+                          onPressed: saveTables,
+                          child: const Text('Save Table'),
+                        )
+                  : Container(),
+                isImageLoaded 
+                  ? ElevatedButton(
+                      onPressed: saveRoom,
+                      child: const Text('Save Room'),
+                     )
+                  : Container(),
+                isImageLoaded
+                  ? Container()
+                  : ElevatedButton(
+                      onPressed: () async {
+                        final picker = ImagePicker();
+                        final pickedFile = await picker.pickImage(
+                          source: ImageSource.gallery,
+                        );
+                        if (pickedFile != null) {
+                          if (kIsWeb) {
+                            final bytes = await pickedFile.readAsBytes();
+                            onImageSelected(bytes: bytes);
+                          } else {
+                            final file = File(pickedFile.path);
+                            onImageSelected(file: file);
+                          }
+                        }
+                      },
+                      child: const Text('Add Image'),
+                    ),
               ],
             ),
           ),
