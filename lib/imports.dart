@@ -2,6 +2,7 @@
 export 'package:flutter/material.dart';
 export 'package:flutter/foundation.dart';
 export 'dart:convert';
+export 'dart:async';
 export 'dart:io';
 export 'package:shared_preferences/shared_preferences.dart';
 export 'package:image_picker/image_picker.dart';

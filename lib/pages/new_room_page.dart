@@ -17,52 +17,90 @@ void onImageSelected({File? file, Uint8List? bytes}) {
     imageBytes = bytes;
   });
 }
-  @override
-  Widget build(BuildContext context) {
-    Widget displayImage;
-    if (imageBytes != null) {
-      displayImage = Image.memory(
-        imageBytes!,
-        fit: BoxFit.contain,
-        width: 700,
-        height: 700,
-      );
-    } else if (imageFile != null) {
-      displayImage = Image.file(
-        imageFile!,
-        fit: BoxFit.contain,
-        width: 700,
-        height: 700,
-      );
-    } else {
-      displayImage = const Center(child: Text("No image selected"));
-    }
+@override
+Widget build(BuildContext context) {
+  Widget displayImage;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text("Tables New Room")),
-      body: Row(
-        children: [
-          Expanded(
-            child: Center(
-              child: Container(
-                width: 700,
-                height: 700,
-                decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey),
-                  borderRadius: BorderRadius.circular(12),
-                  color: Colors.black12,
-                ),
-                child: displayImage,
-              ),
-            ),
-          ),
-          NewRoomToolbarRight(
-            onImageSelected: onImageSelected,
-            imageFile: imageFile,
-            imageBytes: imageBytes,
-          ),
-        ],
-      ),
+  if (imageBytes != null || imageFile != null) {
+    // Get image dimensions using Image widget with LayoutBuilder
+    displayImage = LayoutBuilder(
+      builder: (context, constraints) {
+        return FutureBuilder<Size>(
+          future: _getImageSize(), // async helper to get image size
+          builder: (context, snapshot) {
+            if (!snapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+
+            final imageSize = snapshot.data!;
+            final maxWidth = constraints.maxWidth;
+            final maxHeight = constraints.maxHeight;
+
+            // Scale down proportionally if image is larger than available space
+            final widthScale = maxWidth / imageSize.width;
+            final heightScale = maxHeight / imageSize.height;
+            final scale = widthScale < heightScale ? widthScale : heightScale;
+
+            final displayWidth = imageSize.width * scale;
+            final displayHeight = imageSize.height * scale;
+
+            return SizedBox(
+              width: displayWidth,
+              height: displayHeight,
+              child: (imageBytes != null)
+                  ? Image.memory(imageBytes!, fit: BoxFit.contain)
+                  : Image.file(imageFile!, fit: BoxFit.contain),
+            );
+          },
+        );
+      },
     );
+  } else {
+    displayImage = const Center(child: Text("No image selected"));
   }
+
+  return Scaffold(
+    appBar: AppBar(title: const Text("Tables New Room")),
+    body: Row(
+      children: [
+        Expanded(
+          child: Column(
+          children: [
+            Expanded(
+              child: Center(child: displayImage),
+            ),
+            SizedBox(
+              height: 50,
+            )
+          ],
+        ),
+        ),
+        NewRoomToolbarRight(
+          onImageSelected: onImageSelected,
+          imageFile: imageFile,
+          imageBytes: imageBytes,
+        ),
+      ],
+    ),
+  );
+}
+
+/// Helper: Reads image dimensions without building the whole image first
+Future<Size> _getImageSize() async {
+  final completer = Completer<Size>();
+  final provider = (imageBytes != null)
+      ? MemoryImage(imageBytes!)
+      : FileImage(imageFile!) as ImageProvider;
+
+  final imageStream = provider.resolve(const ImageConfiguration());
+  final listener = ImageStreamListener((info, _) {
+    completer.complete(Size(
+      info.image.width.toDouble(),
+      info.image.height.toDouble(),
+    ));
+  });
+  imageStream.addListener(listener);
+  return completer.future;
+}
+
 }
