@@ -53,8 +53,8 @@ class _EditRoomPageState extends State<EditRoomPage> {
   Future<void> saveRoom() async {
     final name = nameController.text.trim();
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Room name cannot be empty!")));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text("Room name cannot be empty!")));
       return;
     }
 
@@ -66,7 +66,6 @@ class _EditRoomPageState extends State<EditRoomPage> {
       tables: tables,
     );
 
-    // Replace old room with updated one
     final index = roomProvider.rooms.indexOf(widget.roomToEdit);
     if (index != -1) {
       roomProvider.rooms[index] = updatedRoom;
@@ -127,6 +126,7 @@ class _EditRoomPageState extends State<EditRoomPage> {
                     ...tables.asMap().entries.map((entry) {
                       final index = entry.key;
                       final table = entry.value;
+
                       return Positioned(
                         left: table.x * displayWidth,
                         top: table.y * displayHeight,
@@ -163,10 +163,7 @@ class _EditRoomPageState extends State<EditRoomPage> {
                               child: Container(
                                 decoration: BoxDecoration(
                                   color: Colors.blue.withOpacity(0.5),
-                                  border: Border.all(
-                                    color: Colors.blue,
-                                    width: 2,
-                                  ),
+                                  border: Border.all(color: Colors.blue, width: 2),
                                   borderRadius: BorderRadius.circular(
                                     table.borderRadius *
                                         math.min(
@@ -247,111 +244,42 @@ class _EditRoomPageState extends State<EditRoomPage> {
           const VerticalDivider(width: 1, color: Colors.grey),
           SizedBox(
             width: 200,
-            child: Column(
-              children: [
-                // Room name field at the top
-                Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: TextField(
-                    controller: nameController,
-                    decoration: const InputDecoration(
-                      labelText: 'Room Name',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                ),
-                
-                const SizedBox(height: 10),
-                
-                // Conditionally show buttons based on image loaded state
-                if (isImageLoaded) ...[
-                  // Show Save Table or New Table button based on isCreating state
-                  isCreating
-                      ? ElevatedButton(
-                          onPressed: saveTables,
-                          child: const Text('Save Table'),
-                        )
-                      : ElevatedButton(
-                          onPressed: addNewTable,
-                          child: const Text('New Table'),
-                        ),
-                  const SizedBox(height: 10),
-                  ElevatedButton(
-                    onPressed: saveRoom,
-                    child: const Text('Save Room'),
-                  ),
-                ] else ...[
-                  // Show Add Image button when no image is loaded
-                  ElevatedButton(
-                    onPressed: () async {
-                      final picker = ImagePicker();
-                      final pickedFile =
-                          await picker.pickImage(source: ImageSource.gallery);
-                      if (pickedFile != null) {
-                        if (kIsWeb) {
-                          final bytes = await pickedFile.readAsBytes();
-                          onImageSelected(bytes: bytes);
-                        } else {
-                          final file = File(pickedFile.path);
-                          onImageSelected(file: file);
-                        }
-                      }
-                    },
-                    child: const Text('Add Image'),
-                  ),
-                ],
-                
-                const SizedBox(height: 10),
-                
-                // Table details section (only shown when a table is active)
-                if (activeTableIndex != null) ...[
-                  const SizedBox(height: 20),
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: Colors.grey),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text("Table Details", 
-                            style: TextStyle(fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 10),
-                        TextField(
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: "Tag ID",
-                            border: OutlineInputBorder(),
-                          ),
-                          onChanged: (value) {
-                            setState(() {
-                              tables[activeTableIndex!].tagId = int.tryParse(value) ?? 0;
-                            });
-                          },
-                          controller: TextEditingController(
-                              text: tables[activeTableIndex!].tagId?.toString() ?? ""),
-                        ),
-                        const SizedBox(height: 10),
-                        TextField(
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: "Seats",
-                            border: OutlineInputBorder(),
-                          ),
-                          onChanged: (value) {
-                            setState(() {
-                              tables[activeTableIndex!].seats = int.tryParse(value) ?? 0;
-                            });
-                          },
-                          controller: TextEditingController(
-                              text: tables[activeTableIndex!].seats?.toString() ?? ""),
-                        ),
-                      ],
-                    ),
-                  ),
-                ]
-              ],
+            child: EditRoomToolbar(
+              nameController: nameController,
+              isImageLoaded: isImageLoaded,
+              isCreating: isCreating,
+              onAddTable: addNewTable,
+              onSaveTable: saveTables,
+              onSaveRoom: saveRoom,
+              onAddImage: () async {
+                final picker = ImagePicker();
+                final pickedFile = await picker.pickImage(source: ImageSource.gallery);
+                if (pickedFile != null) {
+                  if (kIsWeb) {
+                    final bytes = await pickedFile.readAsBytes();
+                    onImageSelected(bytes: bytes);
+                  } else {
+                    final file = File(pickedFile.path);
+                    onImageSelected(file: file);
+                  }
+                }
+              },
+              tables: tables,
+              activeTableIndex: activeTableIndex,
+              onTagIdChanged: (value) {
+                if (activeTableIndex != null) {
+                  setState(() {
+                    tables[activeTableIndex!].tagId = value ?? 0;
+                  });
+                }
+              },
+              onSeatsChanged: (value) {
+                if (activeTableIndex != null) {
+                  setState(() {
+                    tables[activeTableIndex!].seats = value ?? 0;
+                  });
+                }
+              },
             ),
           ),
         ],

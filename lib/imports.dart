@@ -15,7 +15,6 @@ export 'models/table_model.dart';
 export 'models/customer_details.dart';
 export 'models/table_status.dart';
 
-
 //providers
 export 'providers/room_provider.dart';
 
@@ -23,3 +22,9 @@ export 'providers/room_provider.dart';
 export 'pages/home_page.dart';
 export 'pages/new_room_page.dart';
 export 'pages/edit_room_page.dart';
+
+//widgets
+export 'widgets/home_toolbar_left.dart';
+export 'widgets/home_toolbar_right.dart';
+export 'widgets/new_room_toolbar_right.dart';
+export 'widgets/edit_room_toolbar_right.dart';

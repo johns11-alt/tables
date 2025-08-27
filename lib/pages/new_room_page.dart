@@ -12,8 +12,8 @@ class _NewRoomPageState extends State<NewRoomPage> {
   File? imageFile;
   Uint8List? imageBytes;
   List<TableRect> tables = [];
-  bool isCreating = false;          // Tracks if a new table is being added
-  int? activeTableIndex;            // Tracks which table is active
+  bool isCreating = false;
+  int? activeTableIndex;
 
   void onImageSelected({File? file, Uint8List? bytes}) {
     setState(() {
@@ -40,52 +40,51 @@ class _NewRoomPageState extends State<NewRoomPage> {
   }
 
   void saveRoom() {
-  final roomNameController = TextEditingController();
-  showDialog(
-    context: context,
-    builder: (context) {
-      return AlertDialog(
-        title: const Text('Enter Room Name'),
-        content: TextField(
-          controller: roomNameController,
-          decoration: const InputDecoration(hintText: 'Room name'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+    final roomNameController = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Enter Room Name'),
+          content: TextField(
+            controller: roomNameController,
+            decoration: const InputDecoration(hintText: 'Room name'),
           ),
-          ElevatedButton(
-            onPressed: () {
-              final name = roomNameController.text.trim();
-              if (name.isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text("Room name cannot be empty!")),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final name = roomNameController.text.trim();
+                if (name.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("Room name cannot be empty!")),
+                  );
+                  return;
+                }
+
+                final room = Room(
+                  name: name,
+                  imageFile: imageFile,
+                  imageBytes: imageBytes,
+                  tables: tables,
                 );
-                return; // Don't save
-              }
 
-              final room = Room(
-                name: name,
-                imageFile: imageFile,
-                imageBytes: imageBytes,
-                tables: tables,
-              );
-
-              Provider.of<RoomProvider>(context, listen: false).addRoom(room);
-              Navigator.of(context).pop();
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Room saved!')),
-              );
-            },
-            child: const Text('Save Room'),
-          ),
-        ],
-      );
-    },
-  );
-}
-
+                Provider.of<RoomProvider>(context, listen: false).addRoom(room);
+                Navigator.of(context).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Room saved!')),
+                );
+              },
+              child: const Text('Save Room'),
+            ),
+          ],
+        );
+      },
+    );
+  }
 
   Future<Size> _getImageSize() async {
     final completer = Completer<Size>();
@@ -107,7 +106,7 @@ class _NewRoomPageState extends State<NewRoomPage> {
     Widget displayImage;
     bool isImageLoaded = imageFile != null || imageBytes != null;
 
-    if (imageBytes != null || imageFile != null) {
+    if (isImageLoaded) {
       displayImage = LayoutBuilder(
         builder: (context, constraints) {
           return FutureBuilder<Size>(
@@ -132,7 +131,6 @@ class _NewRoomPageState extends State<NewRoomPage> {
                     (imageBytes != null)
                         ? Image.memory(imageBytes!, fit: BoxFit.contain)
                         : Image.file(imageFile!, fit: BoxFit.contain),
-                    // tables overlay
                     ...tables.asMap().entries.map((entry) {
                       final index = entry.key;
                       final table = entry.value;
@@ -144,7 +142,6 @@ class _NewRoomPageState extends State<NewRoomPage> {
                         height: table.height * displayHeight,
                         child: Stack(
                           children: [
-                            // Main rectangle
                             GestureDetector(
                               onTap: () {
                                 if (isCreating && activeTableIndex != index) {
@@ -188,8 +185,6 @@ class _NewRoomPageState extends State<NewRoomPage> {
                                 ),
                               ),
                             ),
-
-                            // Resize handle
                             if (activeTableIndex == index)
                               Positioned(
                                 right: 0,
@@ -210,15 +205,10 @@ class _NewRoomPageState extends State<NewRoomPage> {
                                       color: Colors.white,
                                       border: Border.all(color: Colors.blue, width: 2),
                                     ),
-                                    child: const Icon(
-                                      Icons.drag_handle,
-                                      size: 16,
-                                    ),
+                                    child: const Icon(Icons.drag_handle, size: 16),
                                   ),
                                 ),
                               ),
-
-                            // Round-corner handle
                             if (activeTableIndex == index)
                               Positioned(
                                 top: 0,
@@ -227,8 +217,7 @@ class _NewRoomPageState extends State<NewRoomPage> {
                                   onPanUpdate: (details) {
                                     setState(() {
                                       table.borderRadius += details.delta.dx / 100;
-                                      table.borderRadius =
-                                          table.borderRadius.clamp(0.0, 0.5);
+                                      table.borderRadius = table.borderRadius.clamp(0.0, 0.5);
                                     });
                                   },
                                   child: Container(
@@ -238,10 +227,7 @@ class _NewRoomPageState extends State<NewRoomPage> {
                                       color: Colors.white,
                                       border: Border.all(color: Colors.blue, width: 2),
                                     ),
-                                    child: const Icon(
-                                      Icons.crop_square,
-                                      size: 16,
-                                    ),
+                                    child: const Icon(Icons.crop_square, size: 16),
                                   ),
                                 ),
                               ),
@@ -268,88 +254,41 @@ class _NewRoomPageState extends State<NewRoomPage> {
           const VerticalDivider(width: 1, color: Colors.grey),
           SizedBox(
             width: 200,
-            child: Column(
-              children: [
-                isImageLoaded
-                    ? (isCreating
-                        ? ElevatedButton(
-                            onPressed: saveTables,
-                            child: const Text('Save Table'),
-                          )
-                        : ElevatedButton(
-                            onPressed: addNewTable,
-                            child: const Text('New Table'),
-                          ))
-                    : Container(),
-                SizedBox(height: 10),
-                isImageLoaded
-                    ? ElevatedButton(
-                        onPressed: saveRoom,
-                        child: const Text('Save Room'),
-                      )
-                    : Container(),
-                isImageLoaded
-                    ? Container()
-                    : ElevatedButton(
-                        onPressed: () async {
-                          final picker = ImagePicker();
-                          final pickedFile =
-                              await picker.pickImage(source: ImageSource.gallery);
-                          if (pickedFile != null) {
-                            if (kIsWeb) {
-                              final bytes = await pickedFile.readAsBytes();
-                              onImageSelected(bytes: bytes);
-                            } else {
-                              final file = File(pickedFile.path);
-                              onImageSelected(file: file);
-                            }
-                          }
-                        },
-                        child: const Text('Add Image'),
-                      ),
-                // After the buttons in the right toolbar
-                if (activeTableIndex != null) ...[
-                  const SizedBox(height: 20),
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: Colors.grey),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text("Table Details", style: TextStyle(fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 10),
-                        TextField(
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(labelText: "Tag ID"),
-                          onChanged: (value) {
-                            setState(() {
-                              tables[activeTableIndex!].tagId = int.tryParse(value) ?? 0;
-                            });
-                          },
-                          controller: TextEditingController(
-                              text: tables[activeTableIndex!].tagId?.toString() ?? ""),
-                        ),
-                        const SizedBox(height: 10),
-                        TextField(
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(labelText: "Seats"),
-                          onChanged: (value) {
-                            setState(() {
-                              tables[activeTableIndex!].seats = int.tryParse(value) ?? 0;
-                            });
-                          },
-                          controller: TextEditingController(
-                              text: tables[activeTableIndex!].seats?.toString() ?? ""),
-                        ),
-                      ],
-                    ),
-                  ),
-                ]
-
-              ],
+            child: NewRoomToolbar(
+              isImageLoaded: isImageLoaded,
+              isCreating: isCreating,
+              onAddTable: addNewTable,
+              onSaveTable: saveTables,
+              onSaveRoom: saveRoom,
+              onAddImage: () async {
+                final picker = ImagePicker();
+                final pickedFile = await picker.pickImage(source: ImageSource.gallery);
+                if (pickedFile != null) {
+                  if (kIsWeb) {
+                    final bytes = await pickedFile.readAsBytes();
+                    onImageSelected(bytes: bytes);
+                  } else {
+                    final file = File(pickedFile.path);
+                    onImageSelected(file: file);
+                  }
+                }
+              },
+              tables: tables,
+              activeTableIndex: activeTableIndex,
+              onTagIdChanged: (value) {
+                if (activeTableIndex != null) {
+                  setState(() {
+                    tables[activeTableIndex!].tagId = value ?? 0;
+                  });
+                }
+              },
+              onSeatsChanged: (value) {
+                if (activeTableIndex != null) {
+                  setState(() {
+                    tables[activeTableIndex!].seats = value ?? 0;
+                  });
+                }
+              },
             ),
           ),
         ],
