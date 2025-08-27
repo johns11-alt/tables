@@ -32,4 +32,14 @@ class TableRect {
         isSaved: map['isSaved'] ?? false,
         borderRadius: map['borderRadius'] ?? 0.0
       );
+
+   TableRect copy() {
+    return TableRect(
+      x: x,
+      y: y,
+      width: width,
+      height: height,
+      borderRadius: borderRadius,
+    );
+  }
 }

@@ -227,7 +227,26 @@ class HomeToolbarRight extends StatelessWidget {
       width: 200,
       child: Column(
         children: [
-          ElevatedButton(onPressed: () {}, child: const Text('Edit this room')),
+          ElevatedButton(
+            onPressed: () {
+              final roomProvider = Provider.of<RoomProvider>(context, listen: false);
+              final room = roomProvider.selectedRoom;
+              if (room == null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text("No room selected")),
+                );
+                return;
+              }
+
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => EditRoomPage(roomToEdit: room),
+                ),
+              );
+            },
+            child: const Text('Edit this room'),
+          ),
           SizedBox(height: 10),
           ElevatedButton(
             onPressed: () => deleteRoom(context),

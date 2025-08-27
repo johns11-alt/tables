@@ -19,3 +19,4 @@ export 'providers/room_provider.dart';
 //pages
 export 'pages/home_page.dart';
 export 'pages/new_room_page.dart';
+export 'pages/edit_room_page.dart';
