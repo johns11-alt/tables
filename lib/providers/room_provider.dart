@@ -31,16 +31,27 @@ class RoomProvider with ChangeNotifier {
   }
 
   // Save all rooms to SharedPreferences
-Future<void> saveRooms() async {
-  final prefs = await SharedPreferences.getInstance();
-  final List<String> encoded = _rooms.map((e) => e.toJson()).toList();
-  await prefs.setStringList(storageKey, encoded);
-}
-
+  Future<void> saveRooms() async {
+    final prefs = await SharedPreferences.getInstance();
+    final List<String> encoded = _rooms.map((e) => e.toJson()).toList();
+    await prefs.setStringList(storageKey, encoded);
+  }
 
   // Set selected room
   void selectRoom(Room room) {
     _selectedRoom = room;
     notifyListeners();
+  }
+
+  Future<void> deleteRoom(Room room) async {
+    _rooms.remove(room);
+
+  if (_selectedRoom == room) {
+    _selectedRoom = _rooms.isNotEmpty ? _rooms.first : null;
+  }
+
+  notifyListeners();
+  await saveRooms();
+
   }
 }

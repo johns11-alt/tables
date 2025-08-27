@@ -186,17 +186,46 @@ class HomeToolbarLeft extends StatelessWidget {
 class HomeToolbarRight extends StatelessWidget {
   const HomeToolbarRight({super.key});
 
+  Future<void> deleteRoom(BuildContext context) async {
+    final roomProvider = Provider.of<RoomProvider>(context, listen: false);
+    final room = roomProvider.selectedRoom;
+    if (room == null) return;
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete room?'),
+        content: Text("Are you sure you want to delete the room '${room.name}'?"),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text("Cancel"),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              roomProvider.deleteRoom(room);
+              Navigator.of(context).pop();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text("Room '${room.name}' deleted")),
+              );
+            },
+            child: const Text("Delete"),
+          ),
+        ],
+      )
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       width: 200,
       child: Column(
         children: [
+          ElevatedButton(onPressed: () {}, child: const Text('Edit this room')),
           ElevatedButton(
-            onPressed: () {
-              // Implement edit room logic if needed
-            },
-            child: const Text('Edit this room'),
+            onPressed: () => deleteRoom(context),
+            child: const Text('Delete this room'),
           ),
         ],
       ),
