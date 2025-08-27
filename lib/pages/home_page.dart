@@ -24,6 +24,20 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
+  Color _getTableColor(TableStatus status) {
+    switch (status) {
+      case TableStatus.free:
+        return Colors.green;
+      case TableStatus.occupied:
+        return Colors.red;
+      case TableStatus.reserved:
+        return Colors.orange;
+      case TableStatus.unset:
+      default:
+        return Colors.blue;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final roomProvider = Provider.of<RoomProvider>(context);
@@ -83,6 +97,8 @@ class _HomePageState extends State<HomePage> {
                                 ...room.tables.asMap().entries.map((entry) {
                                   final index = entry.key;
                                   final table = entry.value;
+                                  final tableColor = _getTableColor(table.customerDetails.status);
+                                  
                                   return Positioned(
                                     left: table.x * displayWidth,
                                     top: table.y * displayHeight,
@@ -97,12 +113,12 @@ class _HomePageState extends State<HomePage> {
                                       child: Container(
                                         decoration: BoxDecoration(
                                           color: selectedTableIndex == index
-                                              ? Colors.blue.withOpacity(0.9)
-                                              : Colors.blue.withOpacity(0.7),
+                                              ? tableColor.withOpacity(0.9)
+                                              : tableColor.withOpacity(0.7),
                                           border: Border.all(
                                             color: selectedTableIndex == index
                                                 ? Colors.yellow
-                                                : Colors.blue,
+                                                : tableColor,
                                             width: selectedTableIndex == index ? 3 : 2,
                                           ),
                                           borderRadius: BorderRadius.circular(
@@ -114,13 +130,26 @@ class _HomePageState extends State<HomePage> {
                                           ),
                                         ),
                                         child: Center(
-                                          child: Text(
-                                            table.tagId?.toString() ?? '?',
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 16,
-                                            ),
+                                          child: Column(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              Text(
+                                                table.tagId?.toString() ?? '?',
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 16,
+                                                ),
+                                              ),
+                                              if (table.customerDetails.status != TableStatus.unset)
+                                                Text(
+                                                  _getStatusText(table.customerDetails.status),
+                                                  style: const TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 12,
+                                                  ),
+                                                ),
+                                            ],
                                           ),
                                         ),
                                       ),
@@ -139,10 +168,29 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
           const VerticalDivider(width: 1, color: Colors.grey),
-          HomeToolbarRight(selectedTableIndex: selectedTableIndex),
+          HomeToolbarRight(
+            selectedTableIndex: selectedTableIndex,
+            onCustomerDetailsUpdated: () {
+              setState(() {}); // Refresh the UI when customer details change
+            },
+          ),
         ],
       ),
     );
+  }
+
+  String _getStatusText(TableStatus status) {
+    switch (status) {
+      case TableStatus.free:
+        return "Free";
+      case TableStatus.occupied:
+        return "Occupied";
+      case TableStatus.reserved:
+        return "Reserved";
+      case TableStatus.unset:
+      default:
+        return "";
+    }
   }
 
   Future<Size> _getImageSize(Room room) async {
@@ -213,10 +261,48 @@ class HomeToolbarLeft extends StatelessWidget {
 }
 
 // Toolbar right: table details display
-class HomeToolbarRight extends StatelessWidget {
+class HomeToolbarRight extends StatefulWidget {
   final int? selectedTableIndex;
+  final VoidCallback onCustomerDetailsUpdated;
   
-  const HomeToolbarRight({super.key, required this.selectedTableIndex});
+  const HomeToolbarRight({
+    super.key, 
+    required this.selectedTableIndex,
+    required this.onCustomerDetailsUpdated,
+  });
+
+  @override
+  State<HomeToolbarRight> createState() => _HomeToolbarRightState();
+}
+
+class _HomeToolbarRightState extends State<HomeToolbarRight> {
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _usedSeatsController = TextEditingController();
+  final TextEditingController _accountController = TextEditingController();
+  final TextEditingController _paidController = TextEditingController();
+  final TextEditingController _infoController = TextEditingController();
+  TableStatus _selectedStatus = TableStatus.unset;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _usedSeatsController.dispose();
+    _accountController.dispose();
+    _paidController.dispose();
+    _infoController.dispose();
+    super.dispose();
+  }
+
+  void _updateControllers(TableRect? table) {
+    if (table == null) return;
+    
+    _nameController.text = table.customerDetails.name;
+    _usedSeatsController.text = table.customerDetails.usedSeats.toString();
+    _accountController.text = table.customerDetails.accountNumber;
+    _paidController.text = table.customerDetails.paidNumber;
+    _infoController.text = table.customerDetails.info;
+    _selectedStatus = table.customerDetails.status;
+  }
 
   Future<void> deleteRoom(BuildContext context) async {
     final roomProvider = Provider.of<RoomProvider>(context, listen: false);
@@ -248,6 +334,61 @@ class HomeToolbarRight extends StatelessWidget {
     );
   }
 
+  void _saveCustomerDetails() {
+    final roomProvider = Provider.of<RoomProvider>(context, listen: false);
+    final room = roomProvider.selectedRoom;
+    
+    if (room == null || widget.selectedTableIndex == null) return;
+    
+    final table = room.tables[widget.selectedTableIndex!];
+    
+    // Update customer details
+    table.customerDetails = CustomerDetails(
+      status: _selectedStatus,
+      name: _nameController.text,
+      usedSeats: int.tryParse(_usedSeatsController.text) ?? 0,
+      accountNumber: _accountController.text,
+      paidNumber: _paidController.text,
+      info: _infoController.text,
+    );
+    
+    // Save to shared preferences
+    roomProvider.saveRooms();
+    
+    // Refresh UI
+    widget.onCustomerDetailsUpdated();
+    
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text("Customer details saved!")),
+    );
+  }
+
+  void _clearCustomerDetails() {
+    final roomProvider = Provider.of<RoomProvider>(context, listen: false);
+    final room = roomProvider.selectedRoom;
+    
+    if (room == null || widget.selectedTableIndex == null) return;
+    
+    final table = room.tables[widget.selectedTableIndex!];
+    
+    // Reset customer details
+    table.customerDetails = CustomerDetails();
+    
+    // Update controllers
+    _updateControllers(table);
+    
+    // Save to shared preferences
+    roomProvider.saveRooms();
+    
+    // Refresh UI
+    setState(() {});
+    widget.onCustomerDetailsUpdated();
+    
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text("Customer details cleared!")),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final roomProvider = Provider.of<RoomProvider>(context);
@@ -255,8 +396,13 @@ class HomeToolbarRight extends StatelessWidget {
     
     // Get the selected table if available
     TableRect? selectedTable;
-    if (selectedTableIndex != null && room != null && room.tables.length > selectedTableIndex!) {
-      selectedTable = room.tables[selectedTableIndex!];
+    if (widget.selectedTableIndex != null && room != null && room.tables.length > widget.selectedTableIndex!) {
+      selectedTable = room.tables[widget.selectedTableIndex!];
+      
+      // Update controllers when table changes
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _updateControllers(selectedTable);
+      });
     }
 
     return SizedBox(
@@ -319,7 +465,124 @@ class HomeToolbarRight extends StatelessWidget {
                       Text(selectedTable.seats?.toString() ?? "Not set"),
                     ],
                   ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            // Customer Details Section
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                border: Border.all(color: Colors.grey),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text("Customer Details", 
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  const SizedBox(height: 15),
+                  
+                  // Status Dropdown
+                  const Text("Status:", style: TextStyle(fontWeight: FontWeight.bold)),
+                  DropdownButton<TableStatus>(
+                    value: _selectedStatus,
+                    isExpanded: true,
+                    onChanged: (TableStatus? newValue) {
+                      setState(() {
+                        _selectedStatus = newValue ?? TableStatus.unset;
+
+                        // Update table immediately
+                        final roomProvider = Provider.of<RoomProvider>(context, listen: false);
+                        final room = roomProvider.selectedRoom;
+                        if (room != null && widget.selectedTableIndex != null) {
+                          final table = room.tables[widget.selectedTableIndex!];
+                          table.customerDetails = table.customerDetails.copyWith(
+                            status: _selectedStatus,
+                          );
+                          widget.onCustomerDetailsUpdated(); // refresh HomePage overlay
+                        }
+                      });
+                    },
+                    items: TableStatus.values.map((TableStatus status) {
+                      return DropdownMenuItem<TableStatus>(
+                        value: status,
+                        child: Text(_getStatusText(status)),
+                      );
+                    }).toList(),
+                  ),
+
                   const SizedBox(height: 10),
+                  
+                  // Name Field
+                  TextField(
+                    controller: _nameController,
+                    decoration: const InputDecoration(
+                      labelText: "Customer Name",
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  
+                  // Used Seats Field
+                  TextField(
+                    controller: _usedSeatsController,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: "Used Seats",
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  
+                  // Account Number Field
+                  TextField(
+                    controller: _accountController,
+                    decoration: const InputDecoration(
+                      labelText: "Account Number",
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  
+                  // Paid Number Field
+                  TextField(
+                    controller: _paidController,
+                    decoration: const InputDecoration(
+                      labelText: "Paid Number",
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  
+                  // Info Text Field
+                  TextField(
+                    controller: _infoController,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                      labelText: "Additional Info",
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 15),
+                  
+                  // Save and Clear Buttons
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      ElevatedButton(
+                        onPressed: _saveCustomerDetails,
+                        child: const Text("Save"),
+                      ),
+                      ElevatedButton(
+                        onPressed: _clearCustomerDetails,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.grey,
+                        ),
+                        child: const Text("Clear"),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -333,5 +596,19 @@ class HomeToolbarRight extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String _getStatusText(TableStatus status) {
+    switch (status) {
+      case TableStatus.free:
+        return "Free";
+      case TableStatus.occupied:
+        return "Occupied";
+      case TableStatus.reserved:
+        return "Reserved";
+      case TableStatus.unset:
+      default:
+        return "Unset";
+    }
   }
 }

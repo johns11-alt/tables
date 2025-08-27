@@ -1,0 +1,1 @@
+enum TableStatus { unset, free, occupied, reserved }

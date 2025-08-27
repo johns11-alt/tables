@@ -12,6 +12,9 @@ export 'package:provider/provider.dart';
 //models
 export 'models/room_model.dart';
 export 'models/table_model.dart';
+export 'models/customer_details.dart';
+export 'models/table_status.dart';
+
 
 //providers
 export 'providers/room_provider.dart';
