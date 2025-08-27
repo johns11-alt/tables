@@ -307,6 +307,48 @@ class _NewRoomPageState extends State<NewRoomPage> {
                         },
                         child: const Text('Add Image'),
                       ),
+                // After the buttons in the right toolbar
+                if (activeTableIndex != null) ...[
+                  const SizedBox(height: 20),
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: Colors.grey),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text("Table Details", style: TextStyle(fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 10),
+                        TextField(
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(labelText: "Tag ID"),
+                          onChanged: (value) {
+                            setState(() {
+                              tables[activeTableIndex!].tagId = int.tryParse(value) ?? 0;
+                            });
+                          },
+                          controller: TextEditingController(
+                              text: tables[activeTableIndex!].tagId?.toString() ?? ""),
+                        ),
+                        const SizedBox(height: 10),
+                        TextField(
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(labelText: "Seats"),
+                          onChanged: (value) {
+                            setState(() {
+                              tables[activeTableIndex!].seats = int.tryParse(value) ?? 0;
+                            });
+                          },
+                          controller: TextEditingController(
+                              text: tables[activeTableIndex!].seats?.toString() ?? ""),
+                        ),
+                      ],
+                    ),
+                  ),
+                ]
+
               ],
             ),
           ),

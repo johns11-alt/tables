@@ -4,6 +4,9 @@ class TableRect {
   double x, y, width, height;
   bool isSaved;
   double borderRadius;
+  int? tagId;
+  int? seats;
+
 
 
   TableRect({
@@ -13,6 +16,8 @@ class TableRect {
     required this.height,
     this.isSaved = false,
     this.borderRadius = 0.0,
+    this.tagId,
+    this.seats
   });
 
   Map<String, dynamic> toMap() => {
