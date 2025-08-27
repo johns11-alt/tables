@@ -3,13 +3,16 @@ import '../imports.dart';
 class TableRect {
   double x, y, width, height;
   bool isSaved;
+  double borderRadius;
+
 
   TableRect({
     required this.x,
     required this.y,
     required this.width,
     required this.height,
-    this.isSaved = false
+    this.isSaved = false,
+    this.borderRadius = 0.0,
   });
 
   Map<String, dynamic> toMap() => {
@@ -17,7 +20,8 @@ class TableRect {
         'y': y,
         'width': width,
         'height': height,
-        'isSaved': isSaved
+        'isSaved': isSaved,
+        'borderRadius': borderRadius,
       };
 
   factory TableRect.fromMap(Map<String, dynamic> map) => TableRect(
@@ -26,5 +30,6 @@ class TableRect {
         width: map['width'],
         height: map['height'],
         isSaved: map['isSaved'] ?? false,
+        borderRadius: map['borderRadius'] ?? 0.0
       );
 }

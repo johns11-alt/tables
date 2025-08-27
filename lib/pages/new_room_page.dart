@@ -1,4 +1,5 @@
 import '../imports.dart';
+import 'dart:math' as math;
 
 class NewRoomPage extends StatefulWidget {
   const NewRoomPage({super.key});
@@ -153,11 +154,15 @@ class _NewRoomPageState extends State<NewRoomPage> {
                                     color: Colors.blue,
                                     width: 2,
                                   ),
+                                  borderRadius: BorderRadius.circular(
+                                    table.borderRadius *
+                                        math.min(displayWidth * table.width, displayHeight * table.height),
+                                  ),
                                 ),
                               ),
                             ),
 
-                            // Resize handle (only visible when creating)
+                            // Resize handle (bottom-right)
                             if (isCreating)
                               Positioned(
                                 right: 0,
@@ -190,6 +195,33 @@ class _NewRoomPageState extends State<NewRoomPage> {
                                     ),
                                     child: const Icon(
                                       Icons.drag_handle,
+                                      size: 16,
+                                    ),
+                                  ),
+                                ),
+                              ),
+
+                            // Round-corner handle (top-right)
+                            if (isCreating)
+                              Positioned(
+                                top: 0,
+                                right: 0,
+                                child: GestureDetector(
+                                  onPanUpdate: (details) {
+                                    setState(() {
+                                      table.borderRadius += details.delta.dx / 100;
+                                      table.borderRadius = table.borderRadius.clamp(0.0, 0.5);
+                                    });
+                                  },
+                                  child: Container(
+                                    width: 20,
+                                    height: 20,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      border: Border.all(color: Colors.blue, width: 2),
+                                    ),
+                                    child: const Icon(
+                                      Icons.crop_square,
                                       size: 16,
                                     ),
                                   ),
