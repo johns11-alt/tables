@@ -1,4 +1,5 @@
 import '../imports.dart';
+import 'dart:math' as math;
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -85,7 +86,17 @@ class _HomePageState extends State<HomePage> {
                                     child: Container(
                                       decoration: BoxDecoration(
                                         color: Colors.blue.withOpacity(0.7),
-                                        border: Border.all(color: Colors.blue, width: 2),
+                                        border: Border.all(
+                                          color: Colors.blue,
+                                          width: 2,
+                                        ),
+                                        borderRadius: BorderRadius.circular(
+                                          table.borderRadius *
+                                              math.min(
+                                                displayWidth * table.width,
+                                                displayHeight * table.height,
+                                              ),
+                                        ),
                                       ),
                                     ),
                                   );
