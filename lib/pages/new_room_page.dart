@@ -90,9 +90,6 @@ class _NewRoomPageState extends State<NewRoomPage> {
     return completer.future;
   }
 
-  
-
-
   @override
   Widget build(BuildContext context) {
     Widget displayImage;
@@ -148,7 +145,7 @@ class _NewRoomPageState extends State<NewRoomPage> {
                                         table.y = table.y.clamp(0.0, 1 - table.height);
                                       });
                                     }
-                                  : null, // freeze movement when not creating
+                                  : null,
                               child: Container(
                                 decoration: BoxDecoration(
                                   color: Colors.blue.withOpacity(0.5),
@@ -160,46 +157,44 @@ class _NewRoomPageState extends State<NewRoomPage> {
                               ),
                             ),
 
-                            // Resize handle (bottom-right corner)
-                            Positioned(
-                              right: 0,
-                              bottom: 0,
-                              child: GestureDetector(
-                                onPanUpdate: isCreating
-                                    ? (details) {
-                                        setState(() {
-                                          table.width += details.delta.dx / displayWidth;
-                                          table.height += details.delta.dy / displayHeight;
+                            // Resize handle (only visible when creating)
+                            if (isCreating)
+                              Positioned(
+                                right: 0,
+                                bottom: 0,
+                                child: GestureDetector(
+                                  onPanUpdate: (details) {
+                                    setState(() {
+                                      table.width += details.delta.dx / displayWidth;
+                                      table.height += details.delta.dy / displayHeight;
 
-                                          table.width = table.width.clamp(
-                                            0.05,
-                                            1 - table.x,
-                                          );
-                                          table.height = table.height.clamp(
-                                            0.05,
-                                            1 - table.y,
-                                          );
-                                        });
-                                      }
-                                    : null, // freeze resizing when not creating
-                                child: Container(
-                                  width: 20,
-                                  height: 20,
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    border: Border.all(
-                                      color: Colors.blue,
-                                      width: 2,
+                                      table.width = table.width.clamp(
+                                        0.05,
+                                        1 - table.x,
+                                      );
+                                      table.height = table.height.clamp(
+                                        0.05,
+                                        1 - table.y,
+                                      );
+                                    });
+                                  },
+                                  child: Container(
+                                    width: 20,
+                                    height: 20,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      border: Border.all(
+                                        color: Colors.blue,
+                                        width: 2,
+                                      ),
                                     ),
-                                  ),
-                                  child: const Icon(
-                                    Icons.drag_handle,
-                                    size: 16,
+                                    child: const Icon(
+                                      Icons.drag_handle,
+                                      size: 16,
+                                    ),
                                   ),
                                 ),
                               ),
-
-                            ),
                           ],
                         ),
                       );
@@ -225,42 +220,42 @@ class _NewRoomPageState extends State<NewRoomPage> {
             child: Column(
               children: [
                 isImageLoaded
-                  ? !isCreating
-                      ? ElevatedButton(
-                          onPressed: addNewTable,
-                          child: const Text('New Table'),
-                        )
-                      : ElevatedButton(
-                          onPressed: saveTables,
-                          child: const Text('Save Table'),
-                        )
-                  : Container(),
-                isImageLoaded 
-                  ? ElevatedButton(
-                      onPressed: saveRoom,
-                      child: const Text('Save Room'),
-                     )
-                  : Container(),
+                    ? !isCreating
+                        ? ElevatedButton(
+                            onPressed: addNewTable,
+                            child: const Text('New Table'),
+                          )
+                        : ElevatedButton(
+                            onPressed: saveTables,
+                            child: const Text('Save Table'),
+                          )
+                    : Container(),
                 isImageLoaded
-                  ? Container()
-                  : ElevatedButton(
-                      onPressed: () async {
-                        final picker = ImagePicker();
-                        final pickedFile = await picker.pickImage(
-                          source: ImageSource.gallery,
-                        );
-                        if (pickedFile != null) {
-                          if (kIsWeb) {
-                            final bytes = await pickedFile.readAsBytes();
-                            onImageSelected(bytes: bytes);
-                          } else {
-                            final file = File(pickedFile.path);
-                            onImageSelected(file: file);
+                    ? ElevatedButton(
+                        onPressed: saveRoom,
+                        child: const Text('Save Room'),
+                      )
+                    : Container(),
+                isImageLoaded
+                    ? Container()
+                    : ElevatedButton(
+                        onPressed: () async {
+                          final picker = ImagePicker();
+                          final pickedFile = await picker.pickImage(
+                            source: ImageSource.gallery,
+                          );
+                          if (pickedFile != null) {
+                            if (kIsWeb) {
+                              final bytes = await pickedFile.readAsBytes();
+                              onImageSelected(bytes: bytes);
+                            } else {
+                              final file = File(pickedFile.path);
+                              onImageSelected(file: file);
+                            }
                           }
-                        }
-                      },
-                      child: const Text('Add Image'),
-                    ),
+                        },
+                        child: const Text('Add Image'),
+                      ),
               ],
             ),
           ),
