@@ -81,7 +81,6 @@ class _HomeToolbarRightState extends State<HomeToolbarRight> {
     
     final table = room.tables[widget.selectedTableIndex!];
     
-    // Update customer details
     table.customerDetails = CustomerDetails(
       status: _selectedStatus,
       name: _nameController.text,
@@ -91,10 +90,8 @@ class _HomeToolbarRightState extends State<HomeToolbarRight> {
       info: _infoController.text,
     );
     
-    // Save to shared preferences
     roomProvider.saveRooms();
     
-    // Refresh UI
     widget.onCustomerDetailsUpdated();
     
     ScaffoldMessenger.of(context).showSnackBar(
@@ -110,16 +107,12 @@ class _HomeToolbarRightState extends State<HomeToolbarRight> {
     
     final table = room.tables[widget.selectedTableIndex!];
     
-    // Reset customer details
     table.customerDetails = CustomerDetails();
     
-    // Update controllers
     _updateControllers(table);
     
-    // Save to shared preferences
     roomProvider.saveRooms();
     
-    // Refresh UI
     setState(() {});
     widget.onCustomerDetailsUpdated();
     
@@ -147,12 +140,10 @@ class _HomeToolbarRightState extends State<HomeToolbarRight> {
     final roomProvider = Provider.of<RoomProvider>(context);
     final room = roomProvider.selectedRoom;
     
-    // Get the selected table if available
     TableRect? selectedTable;
     if (widget.selectedTableIndex != null && room != null && room.tables.length > widget.selectedTableIndex!) {
       selectedTable = room.tables[widget.selectedTableIndex!];
       
-      // Update controllers when table changes
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _updateControllers(selectedTable);
       });
@@ -160,193 +151,185 @@ class _HomeToolbarRightState extends State<HomeToolbarRight> {
 
     return SizedBox(
       width: 200,
-      child: Column(
-        children: [
-          // Room management buttons
-          ElevatedButton(
-            onPressed: () {
-              final room = roomProvider.selectedRoom;
-              if (room == null) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text("No room selected")),
+      child: SingleChildScrollView(
+        child: Column(
+          children: [
+            ElevatedButton(
+              onPressed: () {
+                final room = roomProvider.selectedRoom;
+                if (room == null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("No room selected")),
+                  );
+                  return;
+                }
+        
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => EditRoomPage(roomToEdit: room),
+                  ),
                 );
-                return;
-              }
-
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => EditRoomPage(roomToEdit: room),
-                ),
-              );
-            },
-            child: const Text('Edit this room'),
-          ),
-          const SizedBox(height: 10),
-          ElevatedButton(
-            onPressed: () => deleteRoom(context),
-            child: const Text('Delete this room'),
-          ),
-          const SizedBox(height: 20),
-          
-          // Table details section
-          if (selectedTable != null) ...[
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                border: Border.all(color: Colors.grey),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text("Table Details", 
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                  const SizedBox(height: 15),
-                  Row(
-                    children: [
-                      const Text("Tag ID: ", 
-                          style: TextStyle(fontWeight: FontWeight.bold)),
-                      Text(selectedTable.tagId?.toString() ?? "Not set"),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      const Text("Seats: ", 
-                          style: TextStyle(fontWeight: FontWeight.bold)),
-                      Text(selectedTable.seats?.toString() ?? "Not set"),
-                    ],
-                  ),
-                ],
-              ),
+              },
+              child: const Text('Edit this room'),
+            ),
+            const SizedBox(height: 10),
+            ElevatedButton(
+              onPressed: () => deleteRoom(context),
+              child: const Text('Delete this room'),
             ),
             const SizedBox(height: 20),
-            // Customer Details Section
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                border: Border.all(color: Colors.grey),
-                borderRadius: BorderRadius.circular(8),
+            
+            if (selectedTable != null) ...[
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.grey),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text("Table Details", 
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    const SizedBox(height: 15),
+                    Row(
+                      children: [
+                        const Text("Tag ID: ", 
+                            style: TextStyle(fontWeight: FontWeight.bold)),
+                        Text(selectedTable.tagId?.toString() ?? "Not set"),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        const Text("Seats: ", 
+                            style: TextStyle(fontWeight: FontWeight.bold)),
+                        Text(selectedTable.seats?.toString() ?? "Not set"),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text("Customer Details", 
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                  const SizedBox(height: 15),
-                  
-                  // Status Dropdown
-                  const Text("Status:", style: TextStyle(fontWeight: FontWeight.bold)),
-                  DropdownButton<TableStatus>(
-                    value: _selectedStatus,
-                    isExpanded: true,
-                    onChanged: (TableStatus? newValue) {
-                      setState(() {
-                        _selectedStatus = newValue ?? TableStatus.unset;
-
-                        // Update table immediately
-                        final roomProvider = Provider.of<RoomProvider>(context, listen: false);
-                        final room = roomProvider.selectedRoom;
-                        if (room != null && widget.selectedTableIndex != null) {
-                          final table = room.tables[widget.selectedTableIndex!];
-                          table.customerDetails = table.customerDetails.copyWith(
-                            status: _selectedStatus,
-                          );
-                          widget.onCustomerDetailsUpdated(); // refresh HomePage overlay
-                        }
-                      });
-                    },
-                    items: TableStatus.values.map((TableStatus status) {
-                      return DropdownMenuItem<TableStatus>(
-                        value: status,
-                        child: Text(_getStatusText(status)),
-                      );
-                    }).toList(),
-                  ),
-
-                  const SizedBox(height: 10),
-                  
-                  // Name Field
-                  TextField(
-                    controller: _nameController,
-                    decoration: const InputDecoration(
-                      labelText: "Customer Name",
-                      border: OutlineInputBorder(),
+              const SizedBox(height: 20),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.grey),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text("Customer Details", 
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    const SizedBox(height: 15),
+                    
+                    const Text("Status:", style: TextStyle(fontWeight: FontWeight.bold)),
+                    DropdownButton<TableStatus>(
+                      value: _selectedStatus,
+                      isExpanded: true,
+                      onChanged: (TableStatus? newValue) {
+                        setState(() {
+                          _selectedStatus = newValue ?? TableStatus.unset;
+        
+                          final roomProvider = Provider.of<RoomProvider>(context, listen: false);
+                          final room = roomProvider.selectedRoom;
+                          if (room != null && widget.selectedTableIndex != null) {
+                            final table = room.tables[widget.selectedTableIndex!];
+                            table.customerDetails = table.customerDetails.copyWith(
+                              status: _selectedStatus,
+                            );
+                            widget.onCustomerDetailsUpdated(); 
+                          }
+                        });
+                      },
+                      items: TableStatus.values.map((TableStatus status) {
+                        return DropdownMenuItem<TableStatus>(
+                          value: status,
+                          child: Text(_getStatusText(status)),
+                        );
+                      }).toList(),
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  
-                  // Used Seats Field
-                  TextField(
-                    controller: _usedSeatsController,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: "Used Seats",
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  
-                  // Account Number Field
-                  TextField(
-                    controller: _accountController,
-                    decoration: const InputDecoration(
-                      labelText: "Account Number",
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  
-                  // Paid Number Field
-                  TextField(
-                    controller: _paidController,
-                    decoration: const InputDecoration(
-                      labelText: "Paid Number",
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  
-                  // Info Text Field
-                  TextField(
-                    controller: _infoController,
-                    maxLines: 3,
-                    decoration: const InputDecoration(
-                      labelText: "Additional Info",
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 15),
-                  
-                  // Save and Clear Buttons
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      ElevatedButton(
-                        onPressed: _saveCustomerDetails,
-                        child: const Text("Save"),
+        
+                    const SizedBox(height: 10),
+                    
+                    // Name Field
+                    TextField(
+                      controller: _nameController,
+                      decoration: const InputDecoration(
+                        labelText: "Customer Name",
+                        border: OutlineInputBorder(),
                       ),
-                      ElevatedButton(
-                        onPressed: _clearCustomerDetails,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.grey,
+                    ),
+                    const SizedBox(height: 10),
+                    
+                    TextField(
+                      controller: _usedSeatsController,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: "Used Seats",
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    
+                    TextField(
+                      controller: _accountController,
+                      decoration: const InputDecoration(
+                        labelText: "Total Account",
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    
+                    TextField(
+                      controller: _paidController,
+                      decoration: const InputDecoration(
+                        labelText: "Total Paid",
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    
+                    TextField(
+                      controller: _infoController,
+                      maxLines: 3,
+                      decoration: const InputDecoration(
+                        labelText: "Additional Info",
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 15),
+                    
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        ElevatedButton(
+                          onPressed: _saveCustomerDetails,
+                          child: const Text("Save"),
                         ),
-                        child: const Text("Clear"),
-                      ),
-                    ],
-                  ),
-                ],
+                        ElevatedButton(
+                          onPressed: _clearCustomerDetails,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.grey,
+                          ),
+                          child: const Text("Clear"),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ] else if (room != null && room.tables.isNotEmpty) ...[
-            const Text("Select a table to view details",
-                style: TextStyle(fontStyle: FontStyle.italic)),
-          ] else if (room != null) ...[
-            const Text("No tables in this room",
-                style: TextStyle(fontStyle: FontStyle.italic)),
-          ]
-        ],
+            ] else if (room != null && room.tables.isNotEmpty) ...[
+              const Text("Select a table to view details",
+                  style: TextStyle(fontStyle: FontStyle.italic)),
+            ] else if (room != null) ...[
+              const Text("No tables in this room",
+                  style: TextStyle(fontStyle: FontStyle.italic)),
+            ]
+          ],
+        ),
       ),
     );
   }

@@ -36,7 +36,7 @@ class HomeToolbarLeft extends StatelessWidget {
                             ? const Color.fromARGB(255, 164, 140, 175).withOpacity(0.3) // highlight color
                             : null,
                         onTap: () =>
-                            roomProvider.selectRoom(room), // select room
+                            roomProvider.selectRoom(room),
                       );
                     },
                   ),

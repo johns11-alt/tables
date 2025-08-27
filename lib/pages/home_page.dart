@@ -9,7 +9,7 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  int? selectedTableIndex; // Track which table is selected in the view mode
+  int? selectedTableIndex; 
 
   @override
   void initState() {
@@ -93,7 +93,6 @@ class _HomePageState extends State<HomePage> {
                                         room.imageFile!,
                                         fit: BoxFit.contain,
                                       ),
-                                // Tables overlay
                                 ...room.tables.asMap().entries.map((entry) {
                                   final index = entry.key;
                                   final table = entry.value;
@@ -171,7 +170,7 @@ class _HomePageState extends State<HomePage> {
           HomeToolbarRight(
             selectedTableIndex: selectedTableIndex,
             onCustomerDetailsUpdated: () {
-              setState(() {}); // Refresh the UI when customer details change
+              setState(() {});
             },
           ),
         ],

@@ -6,7 +6,7 @@ class TableRect {
   double borderRadius;
   int? tagId;
   int? seats;
-  CustomerDetails customerDetails; // NEW
+  CustomerDetails customerDetails;
 
   TableRect({
     required this.x,
@@ -17,8 +17,8 @@ class TableRect {
     this.borderRadius = 0.0,
     this.tagId,
     this.seats,
-    CustomerDetails? customerDetails, // NEW
-  }) : customerDetails = customerDetails ?? CustomerDetails(); // NEW
+    CustomerDetails? customerDetails,
+  }) : customerDetails = customerDetails ?? CustomerDetails();
 
   Map<String, dynamic> toMap() => {
     'x': x,
@@ -29,7 +29,7 @@ class TableRect {
     'borderRadius': borderRadius,
     'tagId': tagId,
     'seats': seats,
-    'customerDetails': customerDetails.toMap(), // NEW
+    'customerDetails': customerDetails.toMap(),
   };
 
   factory TableRect.fromMap(Map<String, dynamic> map) => TableRect(
@@ -43,7 +43,7 @@ class TableRect {
     seats: map['seats'],
     customerDetails:
         map['customerDetails'] !=
-            null // NEW
+            null
         ? CustomerDetails.fromMap(
             Map<String, dynamic>.from(map['customerDetails']),
           )
@@ -60,7 +60,6 @@ class TableRect {
       tagId: tagId,
       seats: seats,
       customerDetails: CustomerDetails(
-        // NEW
         status: customerDetails.status,
         name: customerDetails.name,
         usedSeats: customerDetails.usedSeats,

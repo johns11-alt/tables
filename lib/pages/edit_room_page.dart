@@ -46,15 +46,17 @@ class _EditRoomPageState extends State<EditRoomPage> {
       isCreating = false;
       activeTableIndex = null;
     });
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Table saved!')));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Table saved!')));
   }
 
   Future<void> saveRoom() async {
     final name = nameController.text.trim();
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text("Room name cannot be empty!")));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Room name cannot be empty!")),
+      );
       return;
     }
 
@@ -73,8 +75,9 @@ class _EditRoomPageState extends State<EditRoomPage> {
       await roomProvider.saveRooms();
     }
 
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text("Room updated!")));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text("Room updated!")));
     Navigator.of(context).pop();
   }
 
@@ -104,14 +107,17 @@ class _EditRoomPageState extends State<EditRoomPage> {
           return FutureBuilder<Size>(
             future: _getImageSize(),
             builder: (context, snapshot) {
-              if (!snapshot.hasData)
+              if (!snapshot.hasData) {
                 return const Center(child: CircularProgressIndicator());
+              }
 
               final imageSize = snapshot.data!;
               final maxWidth = constraints.maxWidth;
               final maxHeight = constraints.maxHeight;
-              final scale = (maxWidth / imageSize.width)
-                  .clamp(0.0, maxHeight / imageSize.height);
+              final scale = (maxWidth / imageSize.width).clamp(
+                0.0,
+                maxHeight / imageSize.height,
+              );
               final displayWidth = imageSize.width * scale;
               final displayHeight = imageSize.height * scale;
 
@@ -140,7 +146,8 @@ class _EditRoomPageState extends State<EditRoomPage> {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     const SnackBar(
                                       content: Text(
-                                          "Please save the new table before editing others."),
+                                        "Please save the new table before editing others.",
+                                      ),
                                     ),
                                   );
                                 } else {
@@ -153,17 +160,28 @@ class _EditRoomPageState extends State<EditRoomPage> {
                               onPanUpdate: activeTableIndex == index
                                   ? (details) {
                                       setState(() {
-                                        table.x += details.delta.dx / displayWidth;
-                                        table.y += details.delta.dy / displayHeight;
-                                        table.x = table.x.clamp(0.0, 1 - table.width);
-                                        table.y = table.y.clamp(0.0, 1 - table.height);
+                                        table.x +=
+                                            details.delta.dx / displayWidth;
+                                        table.y +=
+                                            details.delta.dy / displayHeight;
+                                        table.x = table.x.clamp(
+                                          0.0,
+                                          1 - table.width,
+                                        );
+                                        table.y = table.y.clamp(
+                                          0.0,
+                                          1 - table.height,
+                                        );
                                       });
                                     }
                                   : null,
                               child: Container(
                                 decoration: BoxDecoration(
                                   color: Colors.blue.withOpacity(0.5),
-                                  border: Border.all(color: Colors.blue, width: 2),
+                                  border: Border.all(
+                                    color: Colors.blue,
+                                    width: 2,
+                                  ),
                                   borderRadius: BorderRadius.circular(
                                     table.borderRadius *
                                         math.min(
@@ -181,10 +199,18 @@ class _EditRoomPageState extends State<EditRoomPage> {
                                 child: GestureDetector(
                                   onPanUpdate: (details) {
                                     setState(() {
-                                      table.width += details.delta.dx / displayWidth;
-                                      table.height += details.delta.dy / displayHeight;
-                                      table.width = table.width.clamp(0.05, 1 - table.x);
-                                      table.height = table.height.clamp(0.05, 1 - table.y);
+                                      table.width +=
+                                          details.delta.dx / displayWidth;
+                                      table.height +=
+                                          details.delta.dy / displayHeight;
+                                      table.width = table.width.clamp(
+                                        0.05,
+                                        1 - table.x,
+                                      );
+                                      table.height = table.height.clamp(
+                                        0.05,
+                                        1 - table.y,
+                                      );
                                     });
                                   },
                                   child: Container(
@@ -192,9 +218,15 @@ class _EditRoomPageState extends State<EditRoomPage> {
                                     height: 20,
                                     decoration: BoxDecoration(
                                       color: Colors.white,
-                                      border: Border.all(color: Colors.blue, width: 2),
+                                      border: Border.all(
+                                        color: Colors.blue,
+                                        width: 2,
+                                      ),
                                     ),
-                                    child: const Icon(Icons.drag_handle, size: 16),
+                                    child: const Icon(
+                                      Icons.drag_handle,
+                                      size: 16,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -205,9 +237,10 @@ class _EditRoomPageState extends State<EditRoomPage> {
                                 child: GestureDetector(
                                   onPanUpdate: (details) {
                                     setState(() {
-                                      table.borderRadius += details.delta.dx / 100;
-                                      table.borderRadius =
-                                          table.borderRadius.clamp(0.0, 0.5);
+                                      table.borderRadius +=
+                                          details.delta.dx / 100;
+                                      table.borderRadius = table.borderRadius
+                                          .clamp(0.0, 0.5);
                                     });
                                   },
                                   child: Container(
@@ -215,16 +248,22 @@ class _EditRoomPageState extends State<EditRoomPage> {
                                     height: 20,
                                     decoration: BoxDecoration(
                                       color: Colors.white,
-                                      border: Border.all(color: Colors.blue, width: 2),
+                                      border: Border.all(
+                                        color: Colors.blue,
+                                        width: 2,
+                                      ),
                                     ),
-                                    child: const Icon(Icons.crop_square, size: 16),
+                                    child: const Icon(
+                                      Icons.crop_square,
+                                      size: 16,
+                                    ),
                                   ),
                                 ),
                               ),
                           ],
                         ),
                       );
-                    }).toList(),
+                    }),
                   ],
                 ),
               );
@@ -253,7 +292,9 @@ class _EditRoomPageState extends State<EditRoomPage> {
               onSaveRoom: saveRoom,
               onAddImage: () async {
                 final picker = ImagePicker();
-                final pickedFile = await picker.pickImage(source: ImageSource.gallery);
+                final pickedFile = await picker.pickImage(
+                  source: ImageSource.gallery,
+                );
                 if (pickedFile != null) {
                   if (kIsWeb) {
                     final bytes = await pickedFile.readAsBytes();

@@ -32,7 +32,6 @@ class EditRoomToolbar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        // Room name field at the top
         Padding(
           padding: const EdgeInsets.all(8.0),
           child: TextField(
@@ -45,7 +44,6 @@ class EditRoomToolbar extends StatelessWidget {
         ),
         const SizedBox(height: 10),
 
-        // Buttons
         if (isImageLoaded) ...[
           isCreating
               ? ElevatedButton(onPressed: onSaveTable, child: const Text('Save Table'))
@@ -58,7 +56,6 @@ class EditRoomToolbar extends StatelessWidget {
 
         const SizedBox(height: 10),
 
-        // Table details (active table only)
         if (activeTableIndex != null) ...[
           const SizedBox(height: 20),
           Container(

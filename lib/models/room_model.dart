@@ -1,14 +1,10 @@
-import 'dart:convert';
-import 'dart:io';
-import 'dart:typed_data';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import '../imports.dart';
 
 class Room {
   final String name;
   final File? imageFile;
   final Uint8List? imageBytes;
-  final List<TableRect> tables; // NEW
+  final List<TableRect> tables; 
 
   Room({required this.name, this.imageFile, this.imageBytes, this.tables = const []});
 
@@ -26,7 +22,7 @@ class Room {
       'name': name,
       'imageFilePath': imageFile?.path,
       'imageBytes': encodedImageBytes,
-      'tables': tables.map((t) => t.toMap()).toList(), // NEW
+      'tables': tables.map((t) => t.toMap()).toList(), 
     };
   }
 
@@ -36,7 +32,7 @@ class Room {
       try {
         bytes = base64Decode(map['imageBytes']);
       } catch (e) {
-        print('Error decoding imageBytes: $e');
+        debugPrint('Error decoding imageBytes: $e');
       }
     }
 
@@ -53,7 +49,7 @@ class Room {
             .map((t) => TableRect.fromMap(t))
             .toList();
       } catch (e) {
-        print('Error decoding tables: $e');
+        debugPrint('Error decoding tables: $e');
       }
     }
 
@@ -61,7 +57,7 @@ class Room {
       name: map['name'],
       imageFile: file,
       imageBytes: bytes,
-      tables: tables, // NEW
+      tables: tables,
     );
   }
 
