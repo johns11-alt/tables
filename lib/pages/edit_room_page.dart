@@ -249,50 +249,61 @@ class _EditRoomPageState extends State<EditRoomPage> {
             width: 200,
             child: Column(
               children: [
-                TextField(
-                  controller: nameController,
-                  decoration: const InputDecoration(hintText: 'Room name'),
+                // Room name field at the top
+                Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: TextField(
+                    controller: nameController,
+                    decoration: const InputDecoration(
+                      labelText: 'Room Name',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
                 ),
+                
                 const SizedBox(height: 10),
-                isImageLoaded
-                    ? (isCreating
-                        ? ElevatedButton(
-                            onPressed: saveTables,
-                            child: const Text('Save Table'),
-                          )
-                        : ElevatedButton(
-                            onPressed: addNewTable,
-                            child: const Text('New Table'),
-                          ))
-                    : Container(),
+                
+                // Conditionally show buttons based on image loaded state
+                if (isImageLoaded) ...[
+                  // Show Save Table or New Table button based on isCreating state
+                  isCreating
+                      ? ElevatedButton(
+                          onPressed: saveTables,
+                          child: const Text('Save Table'),
+                        )
+                      : ElevatedButton(
+                          onPressed: addNewTable,
+                          child: const Text('New Table'),
+                        ),
+                  const SizedBox(height: 10),
+                  ElevatedButton(
+                    onPressed: saveRoom,
+                    child: const Text('Save Room'),
+                  ),
+                ] else ...[
+                  // Show Add Image button when no image is loaded
+                  ElevatedButton(
+                    onPressed: () async {
+                      final picker = ImagePicker();
+                      final pickedFile =
+                          await picker.pickImage(source: ImageSource.gallery);
+                      if (pickedFile != null) {
+                        if (kIsWeb) {
+                          final bytes = await pickedFile.readAsBytes();
+                          onImageSelected(bytes: bytes);
+                        } else {
+                          final file = File(pickedFile.path);
+                          onImageSelected(file: file);
+                        }
+                      }
+                    },
+                    child: const Text('Add Image'),
+                  ),
+                ],
+                
                 const SizedBox(height: 10),
-                isImageLoaded
-                    ? ElevatedButton(
-                        onPressed: saveRoom,
-                        child: const Text('Save Room'),
-                      )
-                    : Container(),
-                const SizedBox(height: 10),
-                isImageLoaded
-                    ? Container()
-                    : ElevatedButton(
-                        onPressed: () async {
-                          final picker = ImagePicker();
-                          final pickedFile =
-                              await picker.pickImage(source: ImageSource.gallery);
-                          if (pickedFile != null) {
-                            if (kIsWeb) {
-                              final bytes = await pickedFile.readAsBytes();
-                              onImageSelected(bytes: bytes);
-                            } else {
-                              final file = File(pickedFile.path);
-                              onImageSelected(file: file);
-                            }
-                          }
-                        },
-                        child: const Text('Add Image'),
-                      ),
-                // After the buttons in the right toolbar
+                
+                // Table details section (only shown when a table is active)
                 if (activeTableIndex != null) ...[
                   const SizedBox(height: 20),
                   Container(
@@ -304,11 +315,15 @@ class _EditRoomPageState extends State<EditRoomPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text("Table Details", style: TextStyle(fontWeight: FontWeight.bold)),
+                        const Text("Table Details", 
+                            style: TextStyle(fontWeight: FontWeight.bold)),
                         const SizedBox(height: 10),
                         TextField(
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(labelText: "Tag ID"),
+                          decoration: const InputDecoration(
+                            labelText: "Tag ID",
+                            border: OutlineInputBorder(),
+                          ),
                           onChanged: (value) {
                             setState(() {
                               tables[activeTableIndex!].tagId = int.tryParse(value) ?? 0;
@@ -320,7 +335,10 @@ class _EditRoomPageState extends State<EditRoomPage> {
                         const SizedBox(height: 10),
                         TextField(
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(labelText: "Seats"),
+                          decoration: const InputDecoration(
+                            labelText: "Seats",
+                            border: OutlineInputBorder(),
+                          ),
                           onChanged: (value) {
                             setState(() {
                               tables[activeTableIndex!].seats = int.tryParse(value) ?? 0;
@@ -333,7 +351,6 @@ class _EditRoomPageState extends State<EditRoomPage> {
                     ),
                   ),
                 ]
-                      
               ],
             ),
           ),
