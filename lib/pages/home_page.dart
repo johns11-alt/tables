@@ -31,6 +31,7 @@ class _HomePageState extends State<HomePage> {
       body: Row(
         children: [
           const HomeToolbarLeft(),
+          const VerticalDivider(width: 1, color: Colors.grey),
           Expanded(
             child: Center(
               child: Builder(
@@ -112,6 +113,7 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           ),
+          const VerticalDivider(width: 1, color: Colors.grey),
           const HomeToolbarRight(),
         ],
       ),
@@ -149,21 +151,6 @@ class HomeToolbarLeft extends StatelessWidget {
       width: 200,
       child: Column(
         children: [
-          roomProvider.rooms.isEmpty
-              ? const Center(child: Text('No rooms found'))
-              : Expanded(
-                  child: ListView.builder(
-                    itemCount: roomProvider.rooms.length,
-                    itemBuilder: (context, index) {
-                      final room = roomProvider.rooms[index];
-                      return ListTile(
-                        title: Text(room.name),
-                        onTap: () =>
-                            roomProvider.selectRoom(room), // select room
-                      );
-                    },
-                  ),
-                ),
           Container(
             padding: const EdgeInsets.all(8.0),
             child: ElevatedButton(
@@ -176,6 +163,24 @@ class HomeToolbarLeft extends StatelessWidget {
               child: const Text('Add Room'),
             ),
           ),
+          roomProvider.rooms.isEmpty
+              ? const Center(child: Text('No rooms found'))
+              : Expanded(
+                  child: ListView.builder(
+                    itemCount: roomProvider.rooms.length,
+                    itemBuilder: (context, index) {
+                      final room = roomProvider.rooms[index];
+                      return ListTile(
+                        title: Text(room.name),
+                          tileColor: roomProvider.selectedRoom == room
+                            ? const Color.fromARGB(255, 164, 140, 175).withOpacity(0.3) // highlight color
+                            : null,
+                        onTap: () =>
+                            roomProvider.selectRoom(room), // select room
+                      );
+                    },
+                  ),
+                ),
         ],
       ),
     );
@@ -223,6 +228,7 @@ class HomeToolbarRight extends StatelessWidget {
       child: Column(
         children: [
           ElevatedButton(onPressed: () {}, child: const Text('Edit this room')),
+          SizedBox(height: 10),
           ElevatedButton(
             onPressed: () => deleteRoom(context),
             child: const Text('Delete this room'),

@@ -265,6 +265,7 @@ class _NewRoomPageState extends State<NewRoomPage> {
       body: Row(
         children: [
           Expanded(child: Center(child: displayImage)),
+          const VerticalDivider(width: 1, color: Colors.grey),
           SizedBox(
             width: 200,
             child: Column(
@@ -280,6 +281,7 @@ class _NewRoomPageState extends State<NewRoomPage> {
                             child: const Text('New Table'),
                           ))
                     : Container(),
+                SizedBox(height: 10),
                 isImageLoaded
                     ? ElevatedButton(
                         onPressed: saveRoom,
