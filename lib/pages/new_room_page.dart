@@ -104,30 +104,64 @@ class _NewRoomPageState extends State<NewRoomPage> {
                         ? Image.memory(imageBytes!, fit: BoxFit.contain)
                         : Image.file(imageFile!, fit: BoxFit.contain),
                     // tables overlay
-                    ...tables.map((table) {
+                    ...tables.asMap().entries.map((entry) {
+                      final index = entry.key;
+                      final table = entry.value;
+
                       return Positioned(
                         left: table.x * displayWidth,
                         top: table.y * displayHeight,
                         width: table.width * displayWidth,
                         height: table.height * displayHeight,
-                        child: GestureDetector(
-                          onPanUpdate: (details) {
-                            setState(() {
-                              table.x += details.delta.dx / displayWidth;
-                              table.y += details.delta.dy / displayHeight;
-                              table.x = table.x.clamp(0.0, 1 - table.width);
-                              table.y = table.y.clamp(0.0, 1 - table.height);
-                            });
-                          },
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: Colors.blue.withOpacity(0.8),
-                              border: Border.all(color: Colors.blue, width: 2),
+                        child: Stack(
+                          children: [
+                            // Main draggable rectangle
+                            GestureDetector(
+                              onPanUpdate: (details) {
+                                setState(() {
+                                  table.x += details.delta.dx / displayWidth;
+                                  table.y += details.delta.dy / displayHeight;
+                                  table.x = table.x.clamp(0.0, 1 - table.width);
+                                  table.y = table.y.clamp(0.0, 1 - table.height);
+                                });
+                              },
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: Colors.blue.withOpacity(0.5),
+                                  border: Border.all(color: Colors.blue, width: 2),
+                                ),
+                              ),
                             ),
-                          ),
+
+                            // Resize handle (bottom-right corner)
+                            Positioned(
+                              right: 0,
+                              bottom: 0,
+                              child: GestureDetector(
+                                onPanUpdate: (details) {
+                                  setState(() {
+                                    table.width += details.delta.dx / displayWidth;
+                                    table.height += details.delta.dy / displayHeight;
+
+                                    table.width = table.width.clamp(0.05, 1 - table.x);
+                                    table.height = table.height.clamp(0.05, 1 - table.y);
+                                  });
+                                },
+                                child: Container(
+                                  width: 20,
+                                  height: 20,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    border: Border.all(color: Colors.blue, width: 2),
+                                  ),
+                                  child: const Icon(Icons.drag_handle, size: 16),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       );
-                    }),
+                    }).toList()
                   ],
                 ),
               );
