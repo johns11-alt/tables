@@ -40,42 +40,52 @@ class _NewRoomPageState extends State<NewRoomPage> {
   }
 
   void saveRoom() {
-    final roomNameController = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Enter Room Name'),
-          content: TextField(
-            controller: roomNameController,
-            decoration: const InputDecoration(hintText: 'Room name'),
+  final roomNameController = TextEditingController();
+  showDialog(
+    context: context,
+    builder: (context) {
+      return AlertDialog(
+        title: const Text('Enter Room Name'),
+        content: TextField(
+          controller: roomNameController,
+          decoration: const InputDecoration(hintText: 'Room name'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                final name = roomNameController.text.trim();
-                final room = Room(
-                  name: name,
-                  imageFile: imageFile,
-                  imageBytes: imageBytes,
-                  tables: tables,
+          ElevatedButton(
+            onPressed: () {
+              final name = roomNameController.text.trim();
+              if (name.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text("Room name cannot be empty!")),
                 );
-                Provider.of<RoomProvider>(context, listen: false).addRoom(room);
-                Navigator.of(context).pop();
-                ScaffoldMessenger.of(context)
-                    .showSnackBar(const SnackBar(content: Text('Room saved!')));
-              },
-              child: const Text('Save Room'),
-            ),
-          ],
-        );
-      },
-    );
-  }
+                return; // Don't save
+              }
+
+              final room = Room(
+                name: name,
+                imageFile: imageFile,
+                imageBytes: imageBytes,
+                tables: tables,
+              );
+
+              Provider.of<RoomProvider>(context, listen: false).addRoom(room);
+              Navigator.of(context).pop();
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Room saved!')),
+              );
+            },
+            child: const Text('Save Room'),
+          ),
+        ],
+      );
+    },
+  );
+}
+
 
   Future<Size> _getImageSize() async {
     final completer = Completer<Size>();
