@@ -10,97 +10,171 @@ class NewRoomPage extends StatefulWidget {
 class _NewRoomPageState extends State<NewRoomPage> {
   File? imageFile;
   Uint8List? imageBytes;
+  List<TableRect> tables = [];
 
-void onImageSelected({File? file, Uint8List? bytes}) {
-  setState(() {
-    imageFile = file;
-    imageBytes = bytes;
-  });
-}
-@override
-Widget build(BuildContext context) {
-  Widget displayImage;
+  void onImageSelected({File? file, Uint8List? bytes}) {
+    setState(() {
+      imageFile = file;
+      imageBytes = bytes;
+    });
+  }
 
-  if (imageBytes != null || imageFile != null) {
-    // Get image dimensions using Image widget with LayoutBuilder
-    displayImage = LayoutBuilder(
-      builder: (context, constraints) {
-        return FutureBuilder<Size>(
-          future: _getImageSize(), // async helper to get image size
-          builder: (context, snapshot) {
-            if (!snapshot.hasData) {
-              return const Center(child: CircularProgressIndicator());
-            }
+  void addNewTable() {
+    setState(() {
+      tables.add(TableRect(x: 0.1, y: 0.1, width: 0.2, height: 0.1));
+    });
+  }
 
-            final imageSize = snapshot.data!;
-            final maxWidth = constraints.maxWidth;
-            final maxHeight = constraints.maxHeight;
+  void saveTables() {
+    // just an example, you could save to provider or local storage
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Tables saved!')),
+    );
+  }
 
-            // Scale down proportionally if image is larger than available space
-            final widthScale = maxWidth / imageSize.width;
-            final heightScale = maxHeight / imageSize.height;
-            final scale = widthScale < heightScale ? widthScale : heightScale;
-
-            final displayWidth = imageSize.width * scale;
-            final displayHeight = imageSize.height * scale;
-
-            return SizedBox(
-              width: displayWidth,
-              height: displayHeight,
-              child: (imageBytes != null)
-                  ? Image.memory(imageBytes!, fit: BoxFit.contain)
-                  : Image.file(imageFile!, fit: BoxFit.contain),
-            );
-          },
+  void saveRoom() {
+    final roomNameController = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Enter Room Name'),
+          content: TextField(controller: roomNameController, decoration: const InputDecoration(hintText: 'Room name')),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: () {
+                final name = roomNameController.text.trim();
+                final room = Room(
+                  name: name,
+                  imageFile: imageFile,
+                  imageBytes: imageBytes,
+                  tables: tables,
+                );
+                Provider.of<RoomProvider>(context, listen: false).addRoom(room);
+                Navigator.of(context).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Room saved!')),
+                );
+              },
+              child: const Text('Save Room'),
+            ),
+          ],
         );
       },
     );
-  } else {
-    displayImage = const Center(child: Text("No image selected"));
   }
 
-  return Scaffold(
-    appBar: AppBar(title: const Text("Tables New Room")),
-    body: Row(
-      children: [
-        Expanded(
-          child: Column(
-          children: [
-            Expanded(
-              child: Center(child: displayImage),
+  Future<Size> _getImageSize() async {
+    final completer = Completer<Size>();
+    final provider = (imageBytes != null) ? MemoryImage(imageBytes!) : FileImage(imageFile!) as ImageProvider;
+    final imageStream = provider.resolve(const ImageConfiguration());
+    final listener = ImageStreamListener((info, _) {
+      completer.complete(Size(info.image.width.toDouble(), info.image.height.toDouble()));
+    });
+    imageStream.addListener(listener);
+    return completer.future;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget displayImage;
+
+    if (imageBytes != null || imageFile != null) {
+      displayImage = LayoutBuilder(
+        builder: (context, constraints) {
+          return FutureBuilder<Size>(
+            future: _getImageSize(),
+            builder: (context, snapshot) {
+              if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+
+              final imageSize = snapshot.data!;
+              final maxWidth = constraints.maxWidth;
+              final maxHeight = constraints.maxHeight;
+              final scale = (maxWidth / imageSize.width).clamp(0.0, maxHeight / imageSize.height);
+              final displayWidth = imageSize.width * scale;
+              final displayHeight = imageSize.height * scale;
+
+              return SizedBox(
+                width: displayWidth,
+                height: displayHeight,
+                child: Stack(
+                  children: [
+                    (imageBytes != null)
+                        ? Image.memory(imageBytes!, fit: BoxFit.contain)
+                        : Image.file(imageFile!, fit: BoxFit.contain),
+                    // tables overlay
+                    ...tables.map((table) {
+                      return Positioned(
+                        left: table.x * displayWidth,
+                        top: table.y * displayHeight,
+                        width: table.width * displayWidth,
+                        height: table.height * displayHeight,
+                        child: GestureDetector(
+                          onPanUpdate: (details) {
+                            setState(() {
+                              table.x += details.delta.dx / displayWidth;
+                              table.y += details.delta.dy / displayHeight;
+                              table.x = table.x.clamp(0.0, 1 - table.width);
+                              table.y = table.y.clamp(0.0, 1 - table.height);
+                            });
+                          },
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.blue.withOpacity(0.8),
+                              border: Border.all(color: Colors.blue, width: 2),
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      );
+    } else {
+      displayImage = const Center(child: Text("No image selected"));
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text("Tables New Room")),
+      body: Row(
+        children: [
+          Expanded(child: Center(child: displayImage)),
+          SizedBox(
+            width: 200,
+            child: Column(
+              children: [
+                ElevatedButton(onPressed: addNewTable, child: const Text('New Table')),
+                ElevatedButton(onPressed: saveTables, child: const Text('Save Tables')),
+                ElevatedButton(
+                  onPressed: saveRoom,
+                  child: const Text('Save Room'),
+                ),
+                ElevatedButton(
+                  onPressed: () async {
+                    final picker = ImagePicker();
+                    final pickedFile = await picker.pickImage(source: ImageSource.gallery);
+                    if (pickedFile != null) {
+                      if (kIsWeb) {
+                        final bytes = await pickedFile.readAsBytes();
+                        onImageSelected(bytes: bytes);
+                      } else {
+                        final file = File(pickedFile.path);
+                        onImageSelected(file: file);
+                      }
+                    }
+                  },
+                  child: const Text('Add Image'),
+                ),
+              ],
             ),
-            SizedBox(
-              height: 50,
-            )
-          ],
-        ),
-        ),
-        NewRoomToolbarRight(
-          onImageSelected: onImageSelected,
-          imageFile: imageFile,
-          imageBytes: imageBytes,
-        ),
-      ],
-    ),
-  );
-}
-
-/// Helper: Reads image dimensions without building the whole image first
-Future<Size> _getImageSize() async {
-  final completer = Completer<Size>();
-  final provider = (imageBytes != null)
-      ? MemoryImage(imageBytes!)
-      : FileImage(imageFile!) as ImageProvider;
-
-  final imageStream = provider.resolve(const ImageConfiguration());
-  final listener = ImageStreamListener((info, _) {
-    completer.complete(Size(
-      info.image.width.toDouble(),
-      info.image.height.toDouble(),
-    ));
-  });
-  imageStream.addListener(listener);
-  return completer.future;
-}
-
+          ),
+        ],
+      ),
+    );
+  }
 }
