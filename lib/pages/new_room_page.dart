@@ -13,6 +13,7 @@ class _NewRoomPageState extends State<NewRoomPage> {
   Uint8List? imageBytes;
   List<TableRect> tables = [];
   bool isCreating = false;
+  int? activeTableIndex;
 
   void onImageSelected({File? file, Uint8List? bytes}) {
     setState(() {
@@ -25,12 +26,14 @@ class _NewRoomPageState extends State<NewRoomPage> {
     setState(() {
       isCreating = true;
       tables.add(TableRect(x: 0.1, y: 0.1, width: 0.2, height: 0.1));
+      activeTableIndex = tables.length - 1; // only new table is active
     });
   }
 
   void saveTables() {
     setState(() {
       isCreating = false;
+      activeTableIndex = null; // deactivate all tables
     });
     ScaffoldMessenger.of(
       context,
@@ -127,6 +130,7 @@ class _NewRoomPageState extends State<NewRoomPage> {
                     ...tables.asMap().entries.map((entry) {
                       final index = entry.key;
                       final table = entry.value;
+                      final isActive = activeTableIndex == index;
 
                       return Positioned(
                         left: table.x * displayWidth,
@@ -137,7 +141,7 @@ class _NewRoomPageState extends State<NewRoomPage> {
                           children: [
                             // Main draggable rectangle
                             GestureDetector(
-                              onPanUpdate: isCreating
+                              onPanUpdate: isActive
                                   ? (details) {
                                       setState(() {
                                         table.x += details.delta.dx / displayWidth;
@@ -156,14 +160,17 @@ class _NewRoomPageState extends State<NewRoomPage> {
                                   ),
                                   borderRadius: BorderRadius.circular(
                                     table.borderRadius *
-                                        math.min(displayWidth * table.width, displayHeight * table.height),
+                                        math.min(
+                                          displayWidth * table.width,
+                                          displayHeight * table.height,
+                                        ),
                                   ),
                                 ),
                               ),
                             ),
 
                             // Resize handle (bottom-right)
-                            if (isCreating)
+                            if (isActive)
                               Positioned(
                                 right: 0,
                                 bottom: 0,
@@ -202,7 +209,7 @@ class _NewRoomPageState extends State<NewRoomPage> {
                               ),
 
                             // Round-corner handle (top-right)
-                            if (isCreating)
+                            if (isActive)
                               Positioned(
                                 top: 0,
                                 right: 0,
@@ -210,7 +217,8 @@ class _NewRoomPageState extends State<NewRoomPage> {
                                   onPanUpdate: (details) {
                                     setState(() {
                                       table.borderRadius += details.delta.dx / 100;
-                                      table.borderRadius = table.borderRadius.clamp(0.0, 0.5);
+                                      table.borderRadius =
+                                          table.borderRadius.clamp(0.0, 0.5);
                                     });
                                   },
                                   child: Container(
@@ -218,7 +226,10 @@ class _NewRoomPageState extends State<NewRoomPage> {
                                     height: 20,
                                     decoration: BoxDecoration(
                                       color: Colors.white,
-                                      border: Border.all(color: Colors.blue, width: 2),
+                                      border: Border.all(
+                                        color: Colors.blue,
+                                        width: 2,
+                                      ),
                                     ),
                                     child: const Icon(
                                       Icons.crop_square,
