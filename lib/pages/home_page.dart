@@ -1,9 +1,4 @@
-import 'dart:io';
-import 'dart:typed_data';
-import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../imports.dart'; // assuming this contains Room, RoomProvider, etc.
+import '../imports.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -20,7 +15,6 @@ class _HomePageState extends State<HomePage> {
       final roomProvider = Provider.of<RoomProvider>(context, listen: false);
       await roomProvider.loadRooms();
 
-      // auto-select first room if none selected
       if (roomProvider.selectedRoom == null && roomProvider.rooms.isNotEmpty) {
         roomProvider.selectRoom(roomProvider.rooms.first);
       }
@@ -41,34 +35,68 @@ class _HomePageState extends State<HomePage> {
               child: Builder(
                 builder: (_) {
                   final room = roomProvider.selectedRoom;
-                  debugPrint('selected room is $room');
+                  if (room == null) return const Text("Select a room");
 
-                  if (room == null) {
-                    return const Text("Select a room to view its tables");
-                  }
+                  return LayoutBuilder(
+                    builder: (context, constraints) {
+                      final maxWidth = constraints.maxWidth;
+                      final maxHeight = constraints.maxHeight;
 
-                  if (room.imageBytes != null) {
-                    debugPrint('Displaying image from bytes');
-                    return Image.memory(
-                      room.imageBytes!,
-                      fit: BoxFit.contain,
-                      width: 700,
-                      height: 700,
-                    );
-                  }
+                      if (room.imageBytes == null && room.imageFile == null) {
+                        return const Text("No image available");
+                      }
 
-                  if (room.imageFile != null && room.imageFile!.existsSync()) {
-                    debugPrint('Displaying image from file');
-                    return Image.file(
-                      room.imageFile!,
-                      fit: BoxFit.contain,
-                      width: 700,
-                      height: 700,
-                    );
-                  }
+                      return FutureBuilder<Size>(
+                        future: _getImageSize(room),
+                        builder: (context, snapshot) {
+                          if (!snapshot.hasData) {
+                            return const CircularProgressIndicator();
+                          }
 
-                  debugPrint('No image available for this room');
-                  return const Text("No image available");
+                          final imageSize = snapshot.data!;
+                          final scale = (maxWidth / imageSize.width).clamp(
+                            0.0,
+                            maxHeight / imageSize.height,
+                          );
+                          final displayWidth = imageSize.width * scale;
+                          final displayHeight = imageSize.height * scale;
+
+                          return SizedBox(
+                            width: displayWidth,
+                            height: displayHeight,
+                            child: Stack(
+                              children: [
+                                room.imageBytes != null
+                                    ? Image.memory(
+                                        room.imageBytes!,
+                                        fit: BoxFit.contain,
+                                      )
+                                    : Image.file(
+                                        room.imageFile!,
+                                        fit: BoxFit.contain,
+                                      ),
+                                // Tables overlay
+                                ...room.tables.map((table) {
+                                  return Positioned(
+                                    left: table.x * displayWidth,
+                                    top: table.y * displayHeight,
+                                    width: table.width * displayWidth,
+                                    height: table.height * displayHeight,
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: Colors.blue.withOpacity(0.7),
+                                        border: Border.all(color: Colors.blue, width: 2),
+                                      ),
+                                    ),
+                                  );
+                                }),
+                              ],
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  );
                 },
               ),
             ),
@@ -78,12 +106,29 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
+
+  Future<Size> _getImageSize(Room room) async {
+    final completer = Completer<Size>();
+    final provider = room.imageBytes != null
+        ? MemoryImage(room.imageBytes!)
+        : FileImage(room.imageFile!) as ImageProvider;
+
+    final stream = provider.resolve(const ImageConfiguration());
+    stream.addListener(
+      ImageStreamListener((info, _) {
+        completer.complete(
+          Size(info.image.width.toDouble(), info.image.height.toDouble()),
+        );
+      }),
+    );
+
+    return completer.future;
+  }
 }
 
+// Toolbar left: list of rooms + add button
 class HomeToolbarLeft extends StatelessWidget {
-  final List<Widget> items;
-
-  const HomeToolbarLeft({super.key, this.items = const []});
+  const HomeToolbarLeft({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -102,11 +147,8 @@ class HomeToolbarLeft extends StatelessWidget {
                       final room = roomProvider.rooms[index];
                       return ListTile(
                         title: Text(room.name),
-                        onTap: () {
-                          final roomProvider =
-                              Provider.of<RoomProvider>(context, listen: false);
-                          roomProvider.selectRoom(room); // triggers UI update
-                        },
+                        onTap: () =>
+                            roomProvider.selectRoom(room), // select room
                       );
                     },
                   ),
@@ -129,6 +171,7 @@ class HomeToolbarLeft extends StatelessWidget {
   }
 }
 
+// Toolbar right: placeholder for editing room
 class HomeToolbarRight extends StatelessWidget {
   const HomeToolbarRight({super.key});
 
@@ -139,8 +182,11 @@ class HomeToolbarRight extends StatelessWidget {
       child: Column(
         children: [
           ElevatedButton(
-              onPressed: () {}, // implement editing room functionality
-              child: const Text('Edit this room')),
+            onPressed: () {
+              // Implement edit room logic if needed
+            },
+            child: const Text('Edit this room'),
+          ),
         ],
       ),
     );
